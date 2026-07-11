@@ -9,6 +9,7 @@ export const GameStore = new StoreManager<GameState>({
   camera: null,
   dashTargetPosition: null,
   gameMode: null,
+  isInputFocused: false,
   lastDashTime: 0,
   mainPlayerId: "",
   mappedPlayers: {},

@@ -5,6 +5,7 @@ import { GameStore } from "@root/shared/stores";
 import { GameObject } from "@root/objects/game-object";
 import { Action } from "@root/shared/enums";
 import { Cylinder } from "@root/objects/cylinder";
+import { handleActiveInput } from "@root/shared/utils";
 
 const LOCAL_STORAGE_COMMAND_HISTORY_KEY = "console-command-history";
 const LOCAL_STORAGE_OUTPUT_KEY = "console-output";
@@ -143,6 +144,9 @@ export class UIConsole extends HTMLElement {
   }
 
   private setupEventListeners(): void {
+    if (!this.shadowRoot) return;
+
+    this.shadowRoot.addEventListener("focusin", () => handleActiveInput());
     this.input?.addEventListener("keydown", (e) => {
       const key = e.key.toLowerCase();
       if (key === "enter") {

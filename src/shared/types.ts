@@ -20,6 +20,7 @@ export interface GameState {
   camera: THREE.PerspectiveCamera | null;
   dashTargetPosition: THREE.Vector3 | null;
   gameMode: "sandbox" | "multiplayer" | null;
+  isInputFocused: boolean;
   lastDashTime: number;
   mainPlayerId: string;
   mappedPlayers: Record<string, number>;

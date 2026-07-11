@@ -1,5 +1,11 @@
 import * as THREE from "three/webgpu";
-import { assert, removeObjectContextMenuIfPresent, targetsMainCanvas, removeOrAppendConsole } from "@shared/utils";
+import {
+  assert,
+  removeObjectContextMenuIfPresent,
+  targetsMainCanvas,
+  removeOrAppendConsole,
+  isInputActive,
+} from "@shared/utils";
 import { GameStore } from "@shared/stores";
 import { Player } from "@objects/player";
 import { ContextMenuAction, UIObjectContextMenu } from "@ui/object-context-menu";
@@ -123,7 +129,6 @@ export class InputManager {
   private keyPressHandler(event: KeyboardEvent): void {
     try {
       const keyPressed = event.key.toLowerCase() as KeyPressed;
-      const consoleFocused = document.activeElement?.tagName === UI_CONSOLE_TAG_NAME.toUpperCase();
 
       if (keyPressed === KeyPressed.Console) {
         event.preventDefault();
@@ -134,7 +139,7 @@ export class InputManager {
       if (GameStore.getState().action !== Action.Default) return;
 
       if (keyPressed === KeyPressed.PlayerDash) {
-        if (consoleFocused) return;
+        if (GameStore.getState().isInputFocused) return;
         removeObjectContextMenuIfPresent();
 
         // Prevent spamming dash and ensure player can only dash again after the delay

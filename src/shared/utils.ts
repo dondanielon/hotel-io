@@ -62,3 +62,12 @@ export function removeObjectContextMenuIfPresent(): void {
     }
   }
 }
+
+export function handleActiveInput(): void {
+  let el: Element | null = document.activeElement;
+  while (el?.shadowRoot?.activeElement) {
+    el = el.shadowRoot.activeElement;
+  }
+  console.log({ activeElement: el?.localName });
+  GameStore.update("isInputFocused", el?.localName === "input");
+}
