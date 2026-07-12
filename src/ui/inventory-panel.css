@@ -1,0 +1,270 @@
+.inv-panel {
+  display: grid;
+  grid-template-columns: 280px 1fr 320px;
+  height: 100%;
+  min-height: 0;
+}
+
+/* ─── Loadout (left) ────────────────────── */
+.inv-side {
+  border-right: 1px solid var(--line);
+  background: var(--panel-inset);
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+}
+
+.inv-side h6 {
+  margin: 0;
+  padding: 10px 12px 6px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-mute);
+  font-weight: 400;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.inv-side h6 .v {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--lime);
+}
+
+.weapon-stack {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 4px;
+  padding: 4px 10px;
+}
+
+.weapon-stack .mod-col { display: grid; grid-template-rows: 1fr 1fr; gap: 4px; }
+
+.weapon-main {
+  background: var(--panel-inset);
+  border: 1px solid var(--line);
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 8px;
+  min-height: 70px;
+}
+
+.weapon-main .rarity-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+}
+
+.weapon-main .glyph {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 900;
+  color: var(--text);
+  letter-spacing: -0.04em;
+}
+
+.weapon-row {
+  padding: 6px 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.weapon-row .idx {
+  background: var(--lime);
+  color: var(--lime-ink);
+  padding: 1px 5px;
+  font-weight: 700;
+}
+
+.weapon-row.inactive .idx { background: var(--panel-inset); color: var(--text-mute); }
+
+.equip-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 4px 10px 10px;
+}
+
+.equip-grid.row2 { grid-template-columns: repeat(2, 1fr); }
+
+/* ─── Slots (shared) ────────────────────── */
+.slot {
+  aspect-ratio: 1;
+  background: var(--bg-0);
+  border: 1px solid var(--line);
+  position: relative;
+  display: grid;
+  place-items: center;
+  color: var(--text-mute);
+  cursor: pointer;
+  transition: border-color .12s var(--ease);
+}
+
+.slot:hover { border-color: var(--lime); }
+
+.slot.empty {
+  background: linear-gradient(135deg, transparent 49%, var(--line-dim) 49%, var(--line-dim) 51%, transparent 51%);
+}
+
+.slot.filled { background: var(--panel-inset); }
+
+.slot.filled .rarity-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+}
+
+.slot .qty {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.slot .qty.gem { color: var(--magenta); }
+.slot .qty.cy { color: var(--lime); }
+
+.slot .glyph {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text);
+  letter-spacing: -0.02em;
+}
+
+.slot .slot-label {
+  position: absolute;
+  bottom: 2px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-mute);
+}
+
+/* ─── Backpack (mid) ────────────────────── */
+.inv-mid {
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.inv-mid-head {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+
+.inv-title {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.inv-title .cap {
+  margin-left: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--lime);
+}
+
+.inv-grid {
+  flex: 1;
+  overflow: auto;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 4px;
+  padding: 10px;
+  background: var(--panel-inset);
+  align-content: start;
+}
+
+/* ─── Vault (right) ─────────────────────── */
+.inv-vault {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--panel-inset);
+}
+
+.vault-head {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--panel-solid);
+  flex-shrink: 0;
+}
+
+.vault-value {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--lime);
+}
+
+.vault-cats {
+  display: flex;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel-solid);
+  flex-shrink: 0;
+}
+
+.vault-cat {
+  flex: 1;
+  padding: 8px 4px;
+  background: none;
+  border: none;
+  border-right: 1px solid var(--line);
+  color: var(--text-mute);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.vault-cat:last-child { border-right: 0; }
+.vault-cat:hover { color: var(--text); background: var(--panel-hi); }
+.vault-cat.active { color: var(--lime-ink); background: var(--lime); font-weight: 700; }
+.vault-cat span { opacity: 0.7; }
+
+.vault-grid {
+  flex: 1;
+  overflow: auto;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  padding: 10px;
+}
