@@ -29,7 +29,7 @@ export function assert<T>(val: T | undefined | null, name: string, logMessage: b
   }
 }
 
-export function targetsMainCanvas(target: EventTarget | null): boolean {
+export function isTargetingMainCanvas(target: EventTarget | null): boolean {
   if (!target) return false;
 
   const currentGameMode = GameStore.getState().gameMode;
@@ -68,6 +68,5 @@ export function handleActiveInput(): void {
   while (el?.shadowRoot?.activeElement) {
     el = el.shadowRoot.activeElement;
   }
-  console.log({ activeElement: el?.localName });
   GameStore.update("isInputFocused", el?.localName === "input");
 }

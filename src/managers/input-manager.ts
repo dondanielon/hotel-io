@@ -1,11 +1,5 @@
 import * as THREE from "three/webgpu";
-import {
-  assert,
-  removeObjectContextMenuIfPresent,
-  targetsMainCanvas,
-  removeOrAppendConsole,
-  isInputActive,
-} from "@shared/utils";
+import { assert, removeObjectContextMenuIfPresent, isTargetingMainCanvas, removeOrAppendConsole } from "@shared/utils";
 import { GameStore } from "@shared/stores";
 import { Player } from "@objects/player";
 import { ContextMenuAction, UIObjectContextMenu } from "@ui/object-context-menu";
@@ -19,7 +13,6 @@ import {
   INPUT_POINTER_SEGMENTS,
   PLAYER_DASH_DELAY,
   PLAYER_DASH_DURATION,
-  UI_CONSOLE_TAG_NAME,
   UI_OBJECT_CONTEXT_MENU_TAG_NAME,
 } from "@root/shared/constants";
 
@@ -54,7 +47,7 @@ export class InputManager {
   private leftClickHandler(event: MouseEvent): void {
     try {
       // Ignore clicks outside the main canvas
-      if (!targetsMainCanvas(event.target)) return;
+      if (!isTargetingMainCanvas(event.target)) return;
       // Ignore clicks if main player is in movement
       if (this.mainPlayer.isMoving || this.mainPlayer.isDashing) return;
 
@@ -85,7 +78,7 @@ export class InputManager {
     try {
       event.preventDefault();
       // Ignore clicks outside the main canvas
-      if (!targetsMainCanvas(event.target)) return;
+      if (!isTargetingMainCanvas(event.target)) return;
       // Don't allow to set a new target position until the dash is complete
       if (this.mainPlayer.isDashing) return;
 

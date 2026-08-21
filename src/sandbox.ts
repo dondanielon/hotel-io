@@ -1,6 +1,6 @@
 import * as THREE from "three/webgpu";
 import { GLTFLoader } from "three/examples/jsm/Addons.js";
-import { assert, printInfoMessage } from "@shared/utils";
+import { assert, handleActiveInput, printInfoMessage } from "@shared/utils";
 import { GameStore } from "@shared/stores";
 import { Player } from "@objects/player";
 import { InputManager } from "@managers/input-manager";
@@ -13,7 +13,15 @@ import {
   CAMERA_FOV,
   CAMERA_NEAR_VIEW,
   SETTING_SANDBOX_MAIN_CANVAS_ID,
-  TERRAIN_DEFAULT_SANDBOX_SHAPE_POINTS,
+  UI_BOTTOM_RIGHT_TAG_NAME,
+  UI_CHAT_BAR_TAG_NAME,
+  UI_CONTRACTS_PANEL_TAG_NAME,
+  UI_EXAMINE_POPUP_TAG_NAME,
+  UI_FRIENDS_PANEL_TAG_NAME,
+  UI_INVENTORY_PANEL_TAG_NAME,
+  UI_LEFT_NAV_TAG_NAME,
+  UI_ROOMS_PANEL_TAG_NAME,
+  UI_STORE_PANEL_TAG_NAME,
   UI_TOP_MENU_TAG_NAME,
 } from "@shared/constants";
 import { ObjectMovementManager } from "./managers/object-movement-manager";
@@ -47,9 +55,8 @@ export class Sandbox {
     this.setupRenderer();
     this.setupCamera();
     this.setupSceneLighting();
-    this.setupTerrain();
     this.setupUI();
-    await Promise.all([this.renderer.init(), this.setupPlayer()]);
+    await Promise.all([this.renderer.init(), this.setupPlayer(), this.setupTerrain()]);
 
     assert(this.mainPlayer, "mainPlayer");
     assert(this.terrain, "terrain");
@@ -97,12 +104,12 @@ export class Sandbox {
     const ambientLight = new THREE.AmbientLight(0x404040, 0.8);
     const hemisphereLight = new THREE.HemisphereLight(0x87ceeb, 0x8b4513, 0.6);
 
-    directionalLight_1.position.set(10, 10, 10);
+    directionalLight_1.position.set(100, 100, 100);
     directionalLight_1.castShadow = true;
     directionalLight_1.shadow.mapSize.width = 2048;
     directionalLight_1.shadow.mapSize.height = 2048;
-    directionalLight_1.shadow.camera.near = 0.5;
-    directionalLight_1.shadow.camera.far = 50;
+    directionalLight_1.shadow.camera.near = 0.1;
+    directionalLight_1.shadow.camera.far = 2048;
     directionalLight_1.shadow.camera.left = -20;
     directionalLight_1.shadow.camera.right = 20;
     directionalLight_1.shadow.camera.top = 20;
@@ -113,34 +120,84 @@ export class Sandbox {
     this.scene.add(hemisphereLight);
   }
 
-  private setupTerrain(): void {
-    const shape = new THREE.Shape(TERRAIN_DEFAULT_SANDBOX_SHAPE_POINTS);
-    const geometry = new THREE.ExtrudeGeometry(shape, { steps: 2, depth: -0.1, bevelEnabled: false });
-    const material = new THREE.MeshToonMaterial({ side: THREE.DoubleSide, color: new THREE.Color(0x3a3a3a) });
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.receiveShadow = true;
-    mesh.rotation.x = -Math.PI / 2;
-    mesh.position.set(0, 0, 0);
+  private async setupTerrain(): Promise<void> {
+    const model = await this.glftLoader.loadAsync("/models/plaza.glb");
+    const map = model.scene;
 
-    this.terrain = mesh;
-    this.scene.add(mesh);
+    map.name = "plaza";
+    map.traverse((child) => {
+      const mesh = child as THREE.Mesh;
+      if (!mesh.isMesh) return;
+
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+    });
+
+    this.scene.add(map);
+
+    // Managers raycast against a single mesh, so the map is scenery and clicks are
+    // resolved on a flat invisible collider covering its footprint (movement is planar)
+    const ground = map.getObjectByName("Ground") ?? map;
+    const bounds = new THREE.Box3().setFromObject(ground);
+    const size = bounds.getSize(new THREE.Vector3());
+    const center = bounds.getCenter(new THREE.Vector3());
+
+    const geometry = new THREE.PlaneGeometry(size.x, size.z);
+    const material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, visible: false });
+    const collider = new THREE.Mesh(geometry, material);
+    collider.name = "terrain";
+    collider.rotation.x = -Math.PI / 2;
+    collider.position.set(center.x, 0, center.z);
+
+    this.terrain = collider;
+    this.scene.add(collider);
   }
 
   private async setupPlayer(): Promise<void> {
     const model = await this.glftLoader.loadAsync("/models/basic_male.glb");
     const player = new Player(model, model.scene);
-    // const playerWireframe = player.getWireframe();
+    const playerWireframe = player.getWireframe();
 
     this.mainPlayer = player;
     this.players.set(player.id, player);
     this.scene.add(model.scene);
-    // this.scene.add(playerWireframe);
+    this.scene.add(playerWireframe);
 
-    // GameStore.update("wireframeMesh", playerWireframe);
+    GameStore.update("wireframeMesh", playerWireframe);
     GameStore.update("mainPlayerId", player.id);
   }
 
   private setupUI(): void {
+    window.addEventListener("focusin", () => handleActiveInput());
+    window.addEventListener("focusout", () => GameStore.update("isInputFocused", false));
+
+    // const bottomright = document.createElement(UI_BOTTOM_RIGHT_TAG_NAME);
+    // document.body.append(bottomright);
+
+    const chatbar = document.createElement(UI_CHAT_BAR_TAG_NAME);
+    document.body.append(chatbar);
+
+    // const contractspanerl = document.createElement(UI_CONTRACTS_PANEL_TAG_NAME);
+    // document.body.append(contractspanerl);
+
+    // const examinepopu = document.createElement(UI_EXAMINE_POPUP_TAG_NAME);
+    // document.body.append(examinepopu);
+
+    // const friendspanel = document.createElement(UI_FRIENDS_PANEL_TAG_NAME);
+    // document.body.append(friendspanel);
+
+    // const inventory = document.createElement(UI_INVENTORY_PANEL_TAG_NAME);
+    // document.body.append(inventory);
+
+    // const leftnav = document.createElement(UI_LEFT_NAV_TAG_NAME);
+    // document.body.append(leftnav);
+
+    // const rooms = document.createElement(UI_ROOMS_PANEL_TAG_NAME);
+    // document.body.append(rooms);
+
+    // const storepanel = document.createElement(UI_STORE_PANEL_TAG_NAME);
+    // document.body.append(storepanel);
+
     const topmenu = document.createElement(UI_TOP_MENU_TAG_NAME);
     document.body.append(topmenu);
   }

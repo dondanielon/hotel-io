@@ -13,6 +13,8 @@ export class Player extends GameObject {
   public speed: number;
   public targetPosition: THREE.Vector3 | null;
 
+  private wireframe: THREE.Group | null;
+
   constructor(model: GLTF, mesh: THREE.Group) {
     super();
     this.dashDirection = null;
@@ -24,6 +26,7 @@ export class Player extends GameObject {
     this.model = model;
     this.speed = PLAYER_SPEED;
     this.targetPosition = null;
+    this.wireframe = null;
 
     this.mesh.scale.set(1, 1, 1);
     this.mesh.position.set(20, 0, -20);
@@ -39,6 +42,10 @@ export class Player extends GameObject {
   }
 
   public getWireframe(): THREE.Group {
+    if (this.wireframe) {
+      return this.wireframe;
+    }
+
     const groupMesh = new THREE.Group();
     this.mesh.traverse((child) => {
       if (child instanceof THREE.Mesh) {
@@ -52,7 +59,7 @@ export class Player extends GameObject {
       }
     });
 
-    groupMesh.visible = false;
+    groupMesh.visible = true;
 
     return groupMesh;
   }
