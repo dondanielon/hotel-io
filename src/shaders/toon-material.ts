@@ -1,7 +1,10 @@
 import * as THREE from "three/webgpu";
-import { cameraPosition, color, float, normalWorld, positionWorld, smoothstep, uniform } from "three/tsl";
+import { cameraPosition, color, float, normalWorld, positionWorld, smoothstep, uniform, vec3 } from "three/tsl";
 
 import {
+  LIGHT_SUN_DIRECTION,
+  TOON_BAND_SOFTNESS,
+  TOON_GRADIENT_RESOLUTION,
   TOON_RIM_COLOR,
   TOON_RIM_POWER,
   TOON_RIM_STRENGTH,
@@ -17,10 +20,15 @@ export function createToonGradient(steps = TOON_SHADE_STEPS, shadowFloor = TOON_
 
   if (cached) return cached;
 
-  const data = new Uint8Array(steps * 4);
+  const data = new Uint8Array(TOON_GRADIENT_RESOLUTION * 4);
+  const bands = Math.max(steps - 1, 1);
 
-  for (let index = 0; index < steps; index++) {
-    const level = shadowFloor + (1 - shadowFloor) * (index / Math.max(steps - 1, 1));
+  for (let index = 0; index < TOON_GRADIENT_RESOLUTION; index++) {
+    const scaled = (index / (TOON_GRADIENT_RESOLUTION - 1)) * steps - 0.5;
+    const base = Math.floor(scaled);
+    const blend = THREE.MathUtils.smoothstep(scaled - base, 0.5 - TOON_BAND_SOFTNESS, 0.5 + TOON_BAND_SOFTNESS);
+    const band = THREE.MathUtils.clamp((base + blend) / bands, 0, 1);
+    const level = shadowFloor + (1 - shadowFloor) * band;
     const value = Math.round(level * 255);
 
     data[index * 4] = value;
@@ -29,9 +37,9 @@ export function createToonGradient(steps = TOON_SHADE_STEPS, shadowFloor = TOON_
     data[index * 4 + 3] = 255;
   }
 
-  const texture = new THREE.DataTexture(data, steps, 1, THREE.RGBAFormat);
-  texture.magFilter = THREE.NearestFilter;
-  texture.minFilter = THREE.NearestFilter;
+  const texture = new THREE.DataTexture(data, TOON_GRADIENT_RESOLUTION, 1, THREE.RGBAFormat);
+  texture.magFilter = THREE.LinearFilter;
+  texture.minFilter = THREE.LinearFilter;
   texture.generateMipmaps = false;
   texture.wrapS = THREE.ClampToEdgeWrapping;
   texture.wrapT = THREE.ClampToEdgeWrapping;
@@ -77,8 +85,10 @@ export function createToonMaterial(
   const rimStrength = uniform(options.rimStrength ?? TOON_RIM_STRENGTH);
 
   const viewDirection = cameraPosition.sub(positionWorld).normalize();
-  const facing = normalWorld.normalize().dot(viewDirection).clamp(0, 1);
-  const rim = smoothstep(float(0), float(1), facing.oneMinus().pow(rimPower));
+  const normal = normalWorld.normalize();
+  const facing = normal.dot(viewDirection).clamp(0, 1);
+  const sunFacing = normal.dot(vec3(LIGHT_SUN_DIRECTION)).mul(0.5).add(0.5);
+  const rim = smoothstep(float(0), float(1), facing.oneMinus().pow(rimPower)).mul(sunFacing);
 
   const rimLight = rimColor.mul(rim).mul(rimStrength);
 

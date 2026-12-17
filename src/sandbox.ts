@@ -113,7 +113,7 @@ export class Sandbox {
       this.abilityManager!.update(delta, elapsed);
       this.particleManager!.update(delta, elapsed);
       this.waterManager!.update(delta, elapsed);
-      // this.toonManager!.update(delta, elapsed);
+      this.toonManager!.update(delta, elapsed);
 
       for (const player of this.players.values()) {
         player.update(delta);
@@ -127,7 +127,7 @@ export class Sandbox {
   private setupRenderer(): void {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMapping = THREE.NeutralToneMapping;
     this.renderer.toneMappingExposure = 1;
     this.renderer.domElement.id = SETTING_SANDBOX_MAIN_CANVAS_ID;
     this.renderer.setPixelRatio(window.devicePixelRatio || 1);
