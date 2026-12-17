@@ -15,6 +15,14 @@ export interface ConsoleState {
   history: string[];
 }
 
+export type BoundaryDisplayMode = "hidden" | "view" | "edit";
+
+export interface TerrainBoundaryPoint {
+  x: number;
+  y: number;
+  z: number;
+}
+
 export interface GameState {
   action: Action;
   camera: THREE.PerspectiveCamera | null;
@@ -22,7 +30,14 @@ export interface GameState {
   gameMode: "sandbox" | "multiplayer" | null;
   isInputFocused: boolean;
   lastDashTime: number;
+  lastSwordAttackTime: number;
   mainPlayerId: string;
+  activeBoundaryVertex: number | null;
+  terrainBoundary: TerrainBoundaryPoint[];
+  boundaryDisplayMode: BoundaryDisplayMode;
+  boundaryPreviewPoint: TerrainBoundaryPoint | null;
+  debugMode: boolean;
+  debugCameraOrbitEnabled: boolean;
   mappedPlayers: Record<string, number>;
   mouseLocation: THREE.Vector2;
   objectToPlace: GameObject | null;
@@ -31,3 +46,36 @@ export interface GameState {
   targetPosition: THREE.Vector3 | null;
   wireframeMesh: THREE.Group | null;
 }
+
+export interface DebugState {
+  fps: number;
+  frame: number;
+  render: {
+    calls: number;
+    triangles: number;
+    geometries: number;
+    textures: number;
+  };
+  player: {
+    animation: string;
+    attacking: boolean;
+    dashing: boolean;
+    moving: boolean;
+    position: [number, number, number];
+    running: boolean;
+  } | null;
+  world: {
+    action: string;
+    gameMode: string;
+    inputFocused: boolean;
+    placingObject: boolean;
+    players: number;
+  };
+  activity: {
+    particles: number;
+    emitters: number;
+    slashes: number;
+  };
+}
+
+export type Nullable<T> = T | null;

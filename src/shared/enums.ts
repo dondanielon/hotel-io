@@ -25,9 +25,30 @@ export enum GameAnimationAction {
   Dash = "dash",
   SwordAttack = "sword-attack",
   Idle = "idle",
+  Crouch = "crouch",
+}
+
+export enum ParticleShape {
+  Disc = "disc",
+  Ring = "ring",
+  Soft = "soft",
+  Spark = "spark",
+}
+
+export enum ParticleStyle {
+  Dust = "dust",
+  Glow = "glow",
+  Puff = "puff",
+  Spark = "spark",
 }
 
 export enum KeyPressed {
   PlayerDash = "w",
+  PlayerRunToggle = "q",
+  PlayerSwordAttack = "e",
   Console = "`",
+}
+
+export enum WeaponSkin {
+  BasicSword = "basic-sword",
 }

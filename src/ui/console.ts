@@ -5,7 +5,7 @@ import { GameStore } from "@root/shared/stores";
 import { GameObject } from "@root/objects/game-object";
 import { Action } from "@root/shared/enums";
 import { Cylinder } from "@root/objects/cylinder";
-import { handleActiveInput } from "@root/shared/utils";
+import { handleActiveInput, setDebugMode } from "@root/shared/utils";
 
 const LOCAL_STORAGE_COMMAND_HISTORY_KEY = "console-command-history";
 const LOCAL_STORAGE_OUTPUT_KEY = "console-output";
@@ -46,7 +46,6 @@ export class UIConsole extends HTMLElement {
   private commandHistory: string[] = [];
   private commands: Map<string, Command> = new Map();
   private commandHistoryIdx: number | null = null;
-  private currentTab: string = "console";
   private logs: LogLine[] = [];
 
   constructor() {
@@ -101,6 +100,16 @@ export class UIConsole extends HTMLElement {
           this.commandHistory = [];
           localStorage.removeItem(LOCAL_STORAGE_COMMAND_HISTORY_KEY);
           return `Cleared ${commands} commands from history`;
+        },
+      },
+      {
+        name: "/debug",
+        description: "Toggle debug mode. Usage: /debug [on|off]",
+        execute: (args) => {
+          const option = args?.[0]?.toLowerCase();
+          if (option && option !== "on" && option !== "off") return "Usage: /debug [on|off]";
+          const enabled = setDebugMode(option === "on" ? true : option === "off" ? false : undefined);
+          return `Debug mode ${enabled ? "enabled" : "disabled"}`;
         },
       },
       {
@@ -163,22 +172,6 @@ export class UIConsole extends HTMLElement {
         this.handleArrowDown();
         return;
       }
-    });
-
-    this.setupTabs();
-  }
-
-  private setupTabs(): void {
-    const tabs = this.shadowRoot?.querySelectorAll<HTMLButtonElement>(".console-tab");
-    if (!tabs) return;
-
-    tabs.forEach((tab) => {
-      tab.addEventListener("click", () => {
-        const tabName = tab.dataset.tab;
-        if (!tabName || tabName === this.currentTab) return;
-        this.currentTab = tabName;
-        tabs.forEach((t) => t.classList.toggle("active", t === tab));
-      });
     });
   }
 

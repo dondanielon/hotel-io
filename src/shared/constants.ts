@@ -1,13 +1,13 @@
 import * as THREE from "three/webgpu";
+import { GameAnimationAction, ParticleShape, ParticleStyle } from "@shared/enums";
 
 export const CAMERA_ASPECT_RATIO = window.innerWidth / window.innerHeight;
 export const CAMERA_FAR_VIEW = 1000;
 export const CAMERA_FOV = 30;
 export const CAMERA_NEAR_VIEW = 0.1;
-export const CAMERA_X_POSITION_ADD = 0;
-export const CAMERA_Y_POSITION_ADD = 80;
-export const CAMERA_Z_POSITION_ADD = 80;
-
+export const CAMERA_X_POSITION_ADD = 5;
+export const CAMERA_Y_POSITION_ADD = 6;
+export const CAMERA_Z_POSITION_ADD = 10;
 export const COLLISION_RADIUS_PLAYER = 0.25;
 export const COLLISION_RADIUS_S_ENEMY = 0.4;
 export const COLLISION_RADIUS_M_ENEMY = 0.65;
@@ -27,28 +27,139 @@ export const COLLISION_WORLD_BOUNDS_MIN_X = -5;
 export const COLLISION_WORLD_BOUNDS_MAX_X = 5;
 export const COLLISION_WORLD_BOUNDS_MIN_Z = -5;
 export const COLLISION_WORLD_BOUNDS_MAX_Z = 5;
-
 export const INPUT_POINTER_COLOR = 0x00ff00;
 export const INPUT_POINTER_DURATION = 1;
-export const INPUT_POINTER_OFFSET = 0.01;
-export const INPUT_POINTER_RADIUS = 0.1;
+export const INPUT_POINTER_OFFSET = 0.05;
+export const INPUT_POINTER_RADIUS = 0.075;
 export const INPUT_POINTER_SEGMENTS = 15;
-
+export const LIGHT_AMBIENT_COLOR = 0x9fb4c7;
+export const LIGHT_AMBIENT_INTENSITY = 0.35;
+export const LIGHT_HEMISPHERE_GROUND_COLOR = 0x6b7d52;
+export const LIGHT_HEMISPHERE_INTENSITY = 0.7;
+export const LIGHT_HEMISPHERE_SKY_COLOR = 0x87ceeb;
+export const LIGHT_SUN_COLOR = 0xfff4e0;
+export const LIGHT_SUN_DIRECTION = new THREE.Vector3(-0.6, 1, 0.45).normalize();
+export const LIGHT_SUN_DISTANCE = 120;
+export const LIGHT_SUN_INTENSITY = 2.2;
+export const TERRAIN_RAY_DISTANCE = 1000;
+export const SCENE_BACKGROUND_COLOR = 0x87ceeb;
+export const SCENE_FOG_COLOR = 0x9fc9e8;
+export const SCENE_FOG_FAR = 500;
+export const SCENE_FOG_NEAR = 180;
+export const SHADOW_AREA_RADIUS = 80;
+export const SHADOW_BIAS = -0.0005;
+export const SHADOW_CAMERA_FAR = 300;
+export const SHADOW_CAMERA_NEAR = 1;
+export const SHADOW_MAP_SIZE = 4096;
+export const SHADOW_NORMAL_BIAS = 0.02;
+export const PARTICLE_DEFAULTS = {
+  count: 12,
+  drag: 1.5,
+  gravity: -4,
+  lifetime: 0.6,
+  lifetimeVariance: 0.3,
+  opacity: 1,
+  radius: 0,
+  size: 0.2,
+  sizeVariance: 0.35,
+  speed: 3,
+  speedVariance: 0.4,
+  spin: 3,
+  spread: Math.PI / 5,
+  upwardBias: 0.2,
+};
+export const PARTICLE_STYLES: Record<
+  ParticleStyle,
+  { blending: THREE.Blending; capacity: number; inked: boolean; renderOrder: number; shape: ParticleShape }
+> = {
+  [ParticleStyle.Dust]: {
+    blending: THREE.NormalBlending,
+    capacity: 512,
+    inked: false,
+    renderOrder: 5,
+    shape: ParticleShape.Soft,
+  },
+  [ParticleStyle.Glow]: {
+    blending: THREE.AdditiveBlending,
+    capacity: 512,
+    inked: false,
+    renderOrder: 7,
+    shape: ParticleShape.Soft,
+  },
+  [ParticleStyle.Puff]: {
+    blending: THREE.NormalBlending,
+    capacity: 512,
+    inked: true,
+    renderOrder: 6,
+    shape: ParticleShape.Disc,
+  },
+  [ParticleStyle.Spark]: {
+    blending: THREE.AdditiveBlending,
+    capacity: 1024,
+    inked: false,
+    renderOrder: 8,
+    shape: ParticleShape.Spark,
+  },
+};
+export const PLAYER_ANIMATION_CLIP_ALIASES: Record<string, GameAnimationAction> = {};
 export const PLAYER_ANIMATION_FADE_DURATION = 0.2;
-export const PLAYER_DASH_DELAY = 500;
+export const PLAYER_ATTACK_ANIMATION_FADE = 0.06;
+export const PLAYER_ATTACK_DELAY = 1300;
+export const PLAYER_ATTACK_DURATION = 1.167;
+export const PLAYER_ATTACK_RELEASE = 0.65;
+export const PLAYER_ATTACK_ROTATION_SPEED = 18;
+export const PLAYER_DASH_ANIMATION_FADE = 0.05;
+export const PLAYER_DASH_DELAY = 1000;
 export const PLAYER_DASH_DURATION = 0.3;
 export const PLAYER_DASH_ROTATION_SPEED = 20;
-export const PLAYER_DASH_SPEED = 10;
+export const PLAYER_DASH_SPEED = 6;
 export const PLAYER_ROTATION_SPEED = 10;
-export const PLAYER_SPEED = 2;
-
+export const PLAYER_RUN_SPEED = 2;
+export const PLAYER_SANDBOX_INITIAL_POSITION_X = 0;
+export const PLAYER_SANDBOX_INITIAL_POSITION_Y = 0;
+export const PLAYER_SANDBOX_INITIAL_POSITION_Z = 0;
+export const PLAYER_SPEED = 0.8;
+export const SLASH_ARC = Math.PI * 0.72;
+export const SLASH_COLOR = 0xbfe9ff;
+export const SLASH_CORE_COLOR = 0xffffff;
+export const SLASH_GROW = 0.55;
+export const SLASH_HEIGHT = 1.6;
+export const SLASH_LIFETIME = 0.75;
+export const SLASH_RADIAL_SEGMENTS = 48;
+export const SLASH_RADIUS = 0.8;
+export const SLASH_SPAWN_FORWARD = 0.9;
+export const SLASH_SPAWN_HEIGHT = 0.95;
+export const SLASH_SPEED = 16;
+export const SLASH_TILT = 0.4;
+export const PARTICLE_FADE_IN = 0.12;
+export const PARTICLE_INK_COLOR = 0x14121c;
+export const PARTICLE_INK_WIDTH = 0.07;
+export const SLASH_IMPACT_COLORS = [0xbfe9ff, 0xffffff, 0x7fd4ff];
+export const SLASH_IMPACT_COUNT = 18;
+export const SLASH_IMPACT_LIFETIME = 0.35;
+export const SLASH_IMPACT_SIZE = 0.16;
+export const SLASH_IMPACT_SPEED = 7;
+export const SLASH_TRAIL_COLORS = [0xdff3ff, 0x8fd8ff];
+export const SLASH_TRAIL_RATE = 90;
 export const SETTING_SANDBOX_MAIN_CANVAS_ID = "sandbox-main";
-// prettier-ignore
-export const TERRAIN_DEFAULT_SANDBOX_SHAPE_POINTS = [new THREE.Vector2(0, 0),new THREE.Vector2(40, 0),new THREE.Vector2(40, 40),new THREE.Vector2(0, 40),new THREE.Vector2(0, 0),]
-
+export const TERRAIN_DEFAULT_SANDBOX_SHAPE_POINTS = [
+  new THREE.Vector2(0, 0),
+  new THREE.Vector2(40, 0),
+  new THREE.Vector2(40, 40),
+  new THREE.Vector2(0, 40),
+  new THREE.Vector2(0, 0),
+];
+export const TOON_RESCAN_INTERVAL = 0.5;
+export const TOON_RIM_COLOR = 0xdff3ff;
+export const TOON_RIM_POWER = 3.5;
+export const TOON_RIM_STRENGTH = 0.35;
+export const TOON_SHADE_STEPS = 4;
+export const TOON_SHADOW_TINT = 0.32;
+export const TOON_SKIP_LAYER = 5;
 export const UI_BOTTOM_RIGHT_TAG_NAME = "bottom-right";
 export const UI_CHAT_BAR_TAG_NAME = "chat-bar";
 export const UI_CONSOLE_TAG_NAME = "cx-console";
+export const UI_DEBUG_PANEL_TAG_NAME = "cx-debug-panel";
 export const UI_CONTRACTS_PANEL_TAG_NAME = "contracts-panel";
 export const UI_EXAMINE_POPUP_TAG_NAME = "examine-popup";
 export const UI_FRIENDS_PANEL_TAG_NAME = "friends-panel";
@@ -58,3 +169,36 @@ export const UI_OBJECT_CONTEXT_MENU_TAG_NAME = "object-context-menu";
 export const UI_ROOMS_PANEL_TAG_NAME = "rooms-panel";
 export const UI_STORE_PANEL_TAG_NAME = "store-panel";
 export const UI_TOP_MENU_TAG_NAME = "top-menu";
+export const UI_RUNTIME_HUD_TAG_NAME = "runtime-hud";
+export const WEAPON_GRIP_OFFSET = new THREE.Vector3(0, 0.06, 0);
+export const WEAPON_GRIP_ROTATION = new THREE.Euler(0, 0, 0);
+export const WEAPON_GRIP_SCALE = 1;
+export const WEAPON_HAND_BONE_NAME = "RightHand";
+export const WEAPON_MODELS_PATH = "/models/weapons/";
+export const WATER_CREST_FOAM_THRESHOLD = 0.93;
+export const WATER_DEEP_COLOR = 0x0e4f73;
+export const WATER_DEPTH_FADE = 1.6;
+export const WATER_FOAM_COLOR = 0xf4fdff;
+export const WATER_FOAM_RIPPLE = 0.06;
+export const WATER_FOAM_RIPPLE_FREQUENCY = 5.5;
+export const WATER_FOAM_RIPPLE_SPEED = 1.8;
+export const WATER_FOAM_WIDTH = 0.22;
+export const WATER_FRESNEL_EDGE = 0.55;
+export const WATER_FRESNEL_POWER = 3;
+export const WATER_FRESNEL_STRENGTH = 0.45;
+export const WATER_HIGHLIGHT_COLOR = 0x9fe8ff;
+export const WATER_MATERIAL_NAMES = ["water_surf"];
+export const WATER_MAX_SUBDIVISIONS = 3;
+export const WATER_OPACITY = 0.86;
+export const WATER_SHADE_STEPS = 2;
+export const WATER_SHADOW_TINT = 0.7;
+export const WATER_SHALLOW_COLOR = 0x3fc4d8;
+export const WATER_SPECULAR_EDGE = 0.72;
+export const WATER_SPECULAR_POWER = 48;
+export const WATER_TARGET_EDGE = 0.35;
+export const WATER_TIME_SCALE = 1;
+export const WATER_WAVES = [
+  { amplitude: 0.082, direction: [1, 0.35] as [number, number], speed: 0.75, steepness: 0.55, wavelength: 2.6 },
+  { amplitude: 0.048, direction: [-0.6, 1] as [number, number], speed: 1.1, steepness: 0.5, wavelength: 1.6 },
+  { amplitude: 0.028, direction: [0.35, -1] as [number, number], speed: 1.55, steepness: 0.45, wavelength: 1 },
+];

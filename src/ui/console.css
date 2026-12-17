@@ -49,32 +49,6 @@
   color: var(--redmagenta);
 }
 
-.console-header-tabs {
-  display: flex;
-  gap: 2px;
-}
-
-.console-tab {
-  padding: 5px 12px;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  color: var(--text-mute);
-  background: none;
-  border: 1px solid transparent;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-
-.console-tab:hover {
-  color: var(--text);
-}
-
-.console-tab.active {
-  background: var(--redmagenta);
-  color: var(--redmagenta-ink);
-  font-weight: 700;
-}
-
 .console-header-actions {
   display: flex;
   align-items: center;
@@ -104,6 +78,17 @@
   font-family: var(--font-mono);
   font-size: 12px;
   line-height: 1.55;
+}
+
+.console-tab-panel {
+  display: none;
+  flex: 1;
+  min-height: 0;
+}
+
+.console-tab-panel.active {
+  display: flex;
+  flex-direction: column;
 }
 
 .console-output-line {

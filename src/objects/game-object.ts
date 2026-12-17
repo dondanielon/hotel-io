@@ -7,4 +7,8 @@ export class GameObject {
   public getPosition(): THREE.Vector3 {
     return this.mesh.position;
   }
+
+  public setPosition(x: number, y: number, z: number): void {
+    this.mesh.position.set(x, y, z);
+  }
 }

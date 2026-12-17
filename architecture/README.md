@@ -43,6 +43,7 @@ Orden recomendado de lectura:
 | 14 | [Roadmap (backend)](./14-roadmap.md) | Fases incrementales, milestones, riesgos |
 | 15 | [Arquitectura del cliente](./15-cliente-arquitectura.md) | Cómo estructurar el cliente: capas, entidades↔meshes, stores, render, editor |
 | 16 | [Roadmap del cliente](./16-cliente-roadmap.md) | Fases C0–C6 del cliente, en paralelo al backend |
+| 17 | [Plan de ejecución del backend](./17-plan-backend.md) | Plan operativo: repo `ais-summoner`, fases F0–F6, gateway/game servers/servicios/bus, GCS |
 | — | [Memoria del chat](./CHAT-MEMORY.md) | Contexto y decisiones de la sesión donde nació esto |
 
 > **Trío del cliente**: [12](./12-integracion-cliente.md) (cómo se conecta a la red), [15](./15-cliente-arquitectura.md) (cómo se estructura) y [16](./16-cliente-roadmap.md) (en qué orden construirlo).

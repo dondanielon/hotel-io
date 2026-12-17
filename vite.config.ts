@@ -17,6 +17,7 @@ export default defineConfig(({ mode }) => {
       alias: {
         "@root": "/src",
         "@objects": "/src/objects",
+        "@shaders": "/src/shaders",
         "@shared": "/src/shared",
         "@ui": "/src/ui",
         "@managers": "/src/managers",
