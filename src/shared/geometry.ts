@@ -171,3 +171,38 @@ export function computeShoreDistances(
 
   return distances;
 }
+
+export function createRadialGrid(radius: number, innerRadius: number, innerSpacing: number, radialSegments: number): THREE.BufferGeometry {
+  const rings: number[] = [];
+
+  for (let ring = 0; ring * innerSpacing <= innerRadius; ring++) rings.push(ring * innerSpacing);
+  while (rings[rings.length - 1] < radius) rings.push(Math.min(rings[rings.length - 1] * 1.08, radius));
+
+  const positions = new Float32Array(rings.length * radialSegments * 3);
+  const indices: number[] = [];
+
+  rings.forEach((distance, ring) => {
+    for (let segment = 0; segment < radialSegments; segment++) {
+      const angle = (segment / radialSegments) * Math.PI * 2;
+      positions.set([Math.cos(angle) * distance, 0, Math.sin(angle) * distance], (ring * radialSegments + segment) * 3);
+    }
+  });
+
+  for (let ring = 0; ring < rings.length - 1; ring++) {
+    for (let segment = 0; segment < radialSegments; segment++) {
+      const next = (segment + 1) % radialSegments;
+      const a = ring * radialSegments + segment;
+      const b = ring * radialSegments + next;
+      const c = a + radialSegments;
+      const d = b + radialSegments;
+      indices.push(a, b, c, b, d, c);
+    }
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setIndex(indices);
+  geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  geometry.computeBoundingSphere();
+
+  return geometry;
+}

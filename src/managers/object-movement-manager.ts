@@ -2,11 +2,7 @@ import * as THREE from "three/webgpu";
 import { Player } from "@objects/player";
 import { TerrainManager } from "@managers/terrain-manager";
 import { calculatePlayerRotationY } from "@shared/utils";
-import {
-  PLAYER_DASH_ROTATION_SPEED,
-  PLAYER_DASH_SPEED,
-  PLAYER_ROTATION_SPEED,
-} from "@shared/constants";
+import { PlayerStore } from "@shared/stores";
 
 export class ObjectMovementManager {
   constructor(
@@ -32,12 +28,13 @@ export class ObjectMovementManager {
       player.dashDirection = null;
       player.dashTimer = 0;
     } else {
-      const step = player.dashDirection.clone().setY(0).normalize().multiplyScalar(PLAYER_DASH_SPEED * delta);
+      const { dashRotationSpeed, dashSpeed } = PlayerStore.getState();
+      const step = player.dashDirection.clone().setY(0).normalize().multiplyScalar(dashSpeed * delta);
       player.mesh.position.add(step);
       player.mesh.rotation.y = calculatePlayerRotationY(
         player.mesh.rotation.y,
         player.dashDirection,
-        PLAYER_DASH_ROTATION_SPEED,
+        dashRotationSpeed,
         delta,
       );
     }
@@ -60,7 +57,7 @@ export class ObjectMovementManager {
       player.targetPosition = null;
     }
 
-    player.mesh.rotation.y = calculatePlayerRotationY(player.mesh.rotation.y, direction, PLAYER_ROTATION_SPEED, delta);
+    player.mesh.rotation.y = calculatePlayerRotationY(player.mesh.rotation.y, direction, PlayerStore.getState().rotationSpeed, delta);
   }
 
   private handlePlayerGrounding(player: Player, _delta: number): void {

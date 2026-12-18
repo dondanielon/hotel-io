@@ -1,5 +1,6 @@
 import * as THREE from "three/webgpu";
 import { Player } from "@objects/player";
+import { createSkyMaterial } from "@shaders/sky-material";
 
 import {
   LIGHT_AMBIENT_COLOR,
@@ -21,12 +22,15 @@ import {
   SHADOW_CAMERA_NEAR,
   SHADOW_MAP_SIZE,
   SHADOW_NORMAL_BIAS,
+  SKY_RADIUS,
+  TOON_SKIP_LAYER,
 } from "@shared/constants";
 
 export class LightManager {
   private sunLight: THREE.DirectionalLight;
   private ambientLight: THREE.AmbientLight;
   private hemisphereLight: THREE.HemisphereLight;
+  private sky: THREE.Mesh;
   private toLightSpace: THREE.Quaternion;
   private toWorldSpace: THREE.Quaternion;
   private texelSize: number;
@@ -47,6 +51,7 @@ export class LightManager {
     this.toLightSpace = new THREE.Quaternion();
     this.texelSize = (SHADOW_AREA_RADIUS * 2) / SHADOW_MAP_SIZE;
     this.snappedFocus = new THREE.Vector3();
+    this.sky = new THREE.Mesh(new THREE.SphereGeometry(SKY_RADIUS, 48, 24), createSkyMaterial());
 
     this.setupSceneEnvironment();
     this.setupSunLight();
@@ -69,11 +74,17 @@ export class LightManager {
     this.sunLight.target.position.copy(this.snappedFocus);
     this.sunLight.target.updateMatrixWorld();
     this.sunLight.position.copy(LIGHT_SUN_DIRECTION).multiplyScalar(LIGHT_SUN_DISTANCE).add(this.snappedFocus);
+    this.sky.position.set(this.mainPlayer.mesh.position.x, 0, this.mainPlayer.mesh.position.z);
   }
 
   private setupSceneEnvironment(): void {
     this.scene.background = new THREE.Color(SCENE_BACKGROUND_COLOR);
     this.scene.fog = new THREE.Fog(SCENE_FOG_COLOR, SCENE_FOG_NEAR, SCENE_FOG_FAR);
+    this.sky.name = "sky";
+    this.sky.renderOrder = -1;
+    this.sky.frustumCulled = false;
+    this.sky.layers.enable(TOON_SKIP_LAYER);
+    this.scene.add(this.sky);
   }
 
   private setupSunLight(): void {

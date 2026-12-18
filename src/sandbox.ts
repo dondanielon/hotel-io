@@ -3,6 +3,7 @@ import { GLTFLoader } from "three/examples/jsm/Addons.js";
 import { assert, handleActiveInput, printInfoMessage } from "@shared/utils";
 import { GameStore, DebugStore } from "@shared/stores";
 import { Player } from "@objects/player";
+import { SandboxIsland } from "@objects/sandbox-island";
 import { InputManager } from "@managers/input-manager";
 import { CameraManager } from "./managers/camera-manager";
 import { EditorManager } from "./managers/editor-manager";
@@ -13,6 +14,7 @@ import { AbilityManager } from "./managers/ability-manager";
 import { ParticleManager } from "./managers/particle-manager";
 import { ToonManager } from "./managers/toon-manager";
 import { WaterManager } from "./managers/water-manager";
+import { IslandManager } from "./managers/island-manager";
 import { WeaponSkin } from "@shared/enums";
 
 import {
@@ -20,6 +22,7 @@ import {
   CAMERA_FAR_VIEW,
   CAMERA_FOV,
   CAMERA_NEAR_VIEW,
+  PLAYER_RESPAWN_EVENT,
   PLAYER_SANDBOX_INITIAL_POSITION_X,
   PLAYER_SANDBOX_INITIAL_POSITION_Y,
   PLAYER_SANDBOX_INITIAL_POSITION_Z,
@@ -44,6 +47,8 @@ export class Sandbox {
   private players = new Map<string, Player>();
   private renderer = new THREE.WebGPURenderer({ antialias: true, forceWebGL: true });
   private scene = new THREE.Scene();
+  private island: Nullable<SandboxIsland> = null;
+  private islandManager: Nullable<IslandManager> = null;
   private terrain: Nullable<THREE.Mesh> = null;
   private terrainManager: Nullable<TerrainManager> = null;
   private timer = new THREE.Timer();
@@ -69,6 +74,7 @@ export class Sandbox {
     await Promise.all([this.renderer.init(), this.setupPlayer(), this.setupTerrain()]);
 
     assert(this.mainPlayer, "mainPlayer");
+    assert(this.island, "island");
     assert(this.terrain, "terrain");
     assert(this.terrainManager, "terrainManager");
 
@@ -88,12 +94,19 @@ export class Sandbox {
       this.terrainManager,
     );
     this.editorManager = new EditorManager(this.scene, this.camera, this.terrain);
-    this.cameraManager = new CameraManager(this.camera, this.mainPlayer);
     this.lightManager = new LightManager(this.scene, this.mainPlayer);
+    this.cameraManager = new CameraManager(
+      this.camera,
+      this.mainPlayer,
+      this.renderer,
+      this.scene,
+      this.island.terrain,
+    );
     this.objectMovementManager = new ObjectMovementManager(this.players, this.terrainManager);
     this.particleManager = new ParticleManager(this.scene);
     this.abilityManager = new AbilityManager(this.scene, this.players, this.particleManager);
     this.waterManager = new WaterManager(this.scene);
+    this.islandManager = new IslandManager(this.scene, this.island);
     this.toonManager = new ToonManager(this.scene);
     // Use of the Page Visibility API to avoid large time delta values when the app is inactive
     this.timer.connect(document);
@@ -113,6 +126,7 @@ export class Sandbox {
       this.abilityManager!.update(delta, elapsed);
       this.particleManager!.update(delta, elapsed);
       this.waterManager!.update(delta, elapsed);
+      this.islandManager!.update(delta, elapsed);
       this.toonManager!.update(delta, elapsed);
 
       for (const player of this.players.values()) {
@@ -127,8 +141,6 @@ export class Sandbox {
   private setupRenderer(): void {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    this.renderer.toneMapping = THREE.NeutralToneMapping;
-    this.renderer.toneMappingExposure = 1;
     this.renderer.domElement.id = SETTING_SANDBOX_MAIN_CANVAS_ID;
     this.renderer.setPixelRatio(window.devicePixelRatio || 1);
     this.renderer.setSize(window.innerWidth, window.innerHeight);
@@ -143,11 +155,12 @@ export class Sandbox {
   }
 
   private async setupTerrain(): Promise<void> {
-    const model = await this.glftLoader.loadAsync("/models/maps/island_map.glb");
-    const map = model.scene;
+    const island = new SandboxIsland(92384395834534534);
+    // const island = new SandboxIsland();
+    const map = island.terrain;
 
-    map.scale.set(35, 35, 35);
-    map.name = "plaza";
+    this.island = island;
+
     map.traverse((child) => {
       const mesh = child as THREE.Mesh;
       if (!mesh.isMesh) return;
@@ -155,8 +168,6 @@ export class Sandbox {
       mesh.castShadow = !(mesh.material as THREE.Material)?.transparent;
       mesh.receiveShadow = true;
     });
-    map.position.set(0, 0, 0);
-    map.rotateY(1.5);
 
     this.scene.add(map);
 
@@ -174,15 +185,7 @@ export class Sandbox {
 
     this.terrain = collider;
     this.terrainManager = new TerrainManager(map);
-    GameStore.update(
-      "terrainBoundary",
-      this.terrainManager.setBoundary([
-        { x: bounds.min.x, z: bounds.min.z },
-        { x: bounds.max.x, z: bounds.min.z },
-        { x: bounds.max.x, z: bounds.max.z },
-        { x: bounds.min.x, z: bounds.max.z },
-      ]),
-    );
+    GameStore.update("terrainBoundary", this.terrainManager.setBoundary(island.boundary));
     new MapBoundsManager(this.scene, this.terrainManager);
     this.scene.add(collider);
   }
@@ -213,6 +216,20 @@ export class Sandbox {
   private setupUI(): void {
     window.addEventListener("focusin", () => handleActiveInput());
     window.addEventListener("focusout", () => GameStore.update("isInputFocused", false));
+    window.addEventListener(PLAYER_RESPAWN_EVENT, () => this.respawnPlayer());
+  }
+
+  private respawnPlayer(): void {
+    if (!this.mainPlayer || !this.terrainManager) return;
+
+    const x = PLAYER_SANDBOX_INITIAL_POSITION_X;
+    const z = PLAYER_SANDBOX_INITIAL_POSITION_Z;
+
+    this.mainPlayer.cancelSwordAttack();
+    this.mainPlayer.isDashing = false;
+    this.mainPlayer.isMoving = false;
+    this.mainPlayer.targetPosition = null;
+    this.mainPlayer.setPosition(x, this.terrainManager.getHeightAt(x, z, PLAYER_SANDBOX_INITIAL_POSITION_Y), z);
   }
 
   private publishDebugState(delta: number): void {

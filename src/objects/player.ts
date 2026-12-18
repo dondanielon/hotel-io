@@ -4,16 +4,8 @@ import { GameObject } from "@objects/game-object";
 import { Weapon } from "@objects/weapon";
 import { GameAnimationAction, WeaponSkin } from "@shared/enums";
 import { findBoneByName } from "@shared/utils";
-import {
-  PLAYER_ANIMATION_CLIP_ALIASES,
-  PLAYER_ANIMATION_FADE_DURATION,
-  PLAYER_ATTACK_ANIMATION_FADE,
-  PLAYER_ATTACK_DURATION,
-  PLAYER_DASH_ANIMATION_FADE,
-  PLAYER_RUN_SPEED,
-  PLAYER_SPEED,
-  WEAPON_HAND_BONE_NAME,
-} from "@shared/constants";
+import { PlayerStore } from "@shared/stores";
+import { PLAYER_ANIMATION_CLIP_ALIASES, PLAYER_ATTACK_DURATION, WEAPON_HAND_BONE_NAME } from "@shared/constants";
 
 export class Player extends GameObject {
   public attackDirection: THREE.Vector3 | null;
@@ -28,10 +20,10 @@ export class Player extends GameObject {
   public isRunning: boolean;
   public model: GLTF;
   public slashPending: boolean;
-  public speed: number;
   public targetPosition: THREE.Vector3 | null;
   public weapon: Weapon | null;
 
+  private baseScale: number;
   private wireframe: THREE.Group | null;
   private mixer: THREE.AnimationMixer;
   private actions: Map<string, THREE.AnimationAction>;
@@ -42,6 +34,7 @@ export class Player extends GameObject {
     super();
     this.attackDirection = null;
     this.attackTimer = 0;
+    this.baseScale = mesh.scale.x;
     this.currentAction = null;
     this.currentAnimation = null;
     this.dashDirection = null;
@@ -55,7 +48,6 @@ export class Player extends GameObject {
     this.mixer = new THREE.AnimationMixer(mesh);
     this.model = model;
     this.slashPending = false;
-    this.speed = PLAYER_SPEED;
     this.targetPosition = null;
     this.weapon = null;
     this.wireframe = null;
@@ -76,14 +68,22 @@ export class Player extends GameObject {
     });
   }
 
+  public get speed(): number {
+    const { runSpeed, walkSpeed } = PlayerStore.getState();
+    return this.isRunning ? runSpeed : walkSpeed;
+  }
+
   public update(delta: number): void {
+    const { animationSpeed, scale } = PlayerStore.getState();
+
+    this.mesh.scale.setScalar(this.baseScale * scale);
     this.syncAnimationState();
-    this.mixer.update(delta);
+    this.mixer.update(delta * animationSpeed);
   }
 
   public playAnimation(
     name: GameAnimationAction,
-    fade = PLAYER_ANIMATION_FADE_DURATION,
+    fade = PlayerStore.getState().animationFade,
     loop: THREE.AnimationActionLoopStyles = THREE.LoopRepeat,
   ): void {
     const next = this.actions.get(name);
@@ -118,7 +118,6 @@ export class Player extends GameObject {
 
   public toggleRun(): void {
     this.isRunning = !this.isRunning;
-    this.updateSpeed(this.isRunning ? PLAYER_RUN_SPEED : PLAYER_SPEED);
   }
 
   public async equipWeapon(skin: WeaponSkin): Promise<void> {
@@ -136,6 +135,7 @@ export class Player extends GameObject {
   public startSwordAttack(direction: THREE.Vector3): void {
     this.attackDirection = direction.clone().setY(0).normalize();
     this.attackTimer = this.attackDuration;
+    this.actions.get(GameAnimationAction.SwordAttack)?.setEffectiveTimeScale(PlayerStore.getState().attackSpeed);
     this.isAttacking = true;
     this.isMoving = false;
     this.slashPending = true;
@@ -156,13 +156,15 @@ export class Player extends GameObject {
   }
 
   private syncAnimationState(): void {
+    const { attackFade, dashFade } = PlayerStore.getState();
+
     if (this.isDashing) {
-      this.playAnimation(GameAnimationAction.Dash, PLAYER_DASH_ANIMATION_FADE, THREE.LoopOnce);
+      this.playAnimation(GameAnimationAction.Dash, dashFade, THREE.LoopOnce);
       return;
     }
 
     if (this.isAttacking) {
-      this.playAnimation(GameAnimationAction.SwordAttack, PLAYER_ATTACK_ANIMATION_FADE, THREE.LoopOnce);
+      this.playAnimation(GameAnimationAction.SwordAttack, attackFade, THREE.LoopOnce);
       return;
     }
 
@@ -176,10 +178,6 @@ export class Player extends GameObject {
 
   public updatePosition(newPosition: THREE.Vector3Like): void {
     this.mesh.position.copy(newPosition);
-  }
-
-  public updateSpeed(newSpeed: number): void {
-    this.speed = newSpeed;
   }
 
   public getWireframe(): THREE.Group {
