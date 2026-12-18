@@ -2,6 +2,7 @@ import * as THREE from "three/webgpu";
 import { GameObject } from "@objects/game-object";
 import { PlayerStore } from "@shared/stores";
 import { PlayerSettings } from "@shared/types";
+import { getSlashGradientCanvas } from "@shared/slash-gradient";
 import {
   SLASH_GROUND_LOOKAHEAD,
   SLASH_INK_DARKNESS,
@@ -25,8 +26,6 @@ export type SwordSlashOptions = {
 };
 
 type SlashLayer = { material: THREE.MeshBasicMaterial; mesh: THREE.Group; opacity: number };
-
-let gradientCanvas: HTMLCanvasElement | null = null;
 
 export class SwordSlash extends GameObject {
   public budget = { dust: 0, sparks: 0 };
@@ -57,7 +56,7 @@ export class SwordSlash extends GameObject {
     this.lifetime = options.lifetime ?? this.settings.slashLifetime;
     this.size = options.size ?? 1;
     this.speed = options.speed ?? this.settings.slashSpeed;
-    this.gradient = new THREE.CanvasTexture(getGradientCanvas());
+    this.gradient = new THREE.CanvasTexture(getSlashGradientCanvas());
 
     const { slashCoreColor, slashHeight, slashRadius, slashTilt, slashWidth } = this.settings;
     const color = options.color ?? this.settings.slashColor;
@@ -199,39 +198,4 @@ function createCrescentGeometry(radius: number, width: number, arc: number): THR
   geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
   geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
   return geometry;
-}
-
-function getGradientCanvas(): HTMLCanvasElement {
-  if (gradientCanvas) return gradientCanvas;
-
-  const size = 128;
-  const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-
-  const context = canvas.getContext("2d") as CanvasRenderingContext2D;
-  const image = context.createImageData(size, size);
-  const values = new Float32Array(size * size);
-
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const u = (x + 0.5) / size;
-      const v = (y + 0.5) / size;
-      const along = Math.pow(Math.sin(Math.PI * u), 1.4);
-      const across = Math.pow(Math.sin(Math.PI * v), 0.75);
-      const edge = 0.35 + 0.65 * Math.pow(Math.abs(2 * v - 1), 3);
-      values[y * size + x] = along * across * edge;
-    }
-  }
-
-  const peak = values.reduce((max, value) => Math.max(max, value), 0);
-  values.forEach((value, index) => {
-    const level = Math.round((255 * value) / peak);
-    image.data.set([level, level, level, 255], index * 4);
-  });
-
-  context.putImageData(image, 0, 0);
-  gradientCanvas = canvas;
-
-  return canvas;
 }

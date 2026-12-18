@@ -1,5 +1,6 @@
 import * as THREE from "three/webgpu";
 import { GLTF } from "three/examples/jsm/Addons.js";
+import { clone as cloneSkeleton } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { GameObject } from "@objects/game-object";
 import { Weapon } from "@objects/weapon";
 import { BeamSaber } from "@objects/beam-saber";
@@ -10,12 +11,21 @@ import { PlayerStore } from "@shared/stores";
 import {
   PLAYER_ANIMATION_CLIP_ALIASES,
   PLAYER_ATTACK_DURATION,
+  PLAYER_ATTACK_CRESCENT_WINDOWS,
   PLAYER_ATTACK_TRAIL_WINDOWS,
   PLAYER_COMBO_HITS,
   PLAYER_MIXAMO_ANIMATIONS,
   SABER_RETRACT_DELAY,
   WEAPON_HAND_BONE_NAME,
 } from "@shared/constants";
+
+export type SaberSwing = { roots: THREE.Vector3[]; tips: THREE.Vector3[] };
+
+export type AttackWindow = { index: number; progress: number };
+
+type AttackWindows = Partial<Record<GameAnimationAction, Array<[number, number]>>>;
+
+type SwingProbe = { hand: THREE.Object3D; mixer: THREE.AnimationMixer; root: THREE.Object3D };
 
 export class Player extends GameObject {
   public attackAnimation: GameAnimationAction;
@@ -39,6 +49,8 @@ export class Player extends GameObject {
   public weapon: Weapon | null;
 
   private baseScale: number;
+  private probe: SwingProbe | null = null;
+  private probeMatrix = new THREE.Matrix4();
   private queuedDirection = new THREE.Vector3();
   private saberIdle = 0;
   private wireframe: THREE.Group | null;
@@ -105,10 +117,61 @@ export class Player extends GameObject {
   }
 
   public isTrailActive(): boolean {
-    const trailWindows = PLAYER_ATTACK_TRAIL_WINDOWS[this.attackAnimation];
-    if (!this.attackType || !trailWindows) return false;
+    return this.getAttackWindow(PLAYER_ATTACK_TRAIL_WINDOWS) !== null;
+  }
+
+  public getCrescentWindow(): AttackWindow | null {
+    return this.getAttackWindow(PLAYER_ATTACK_CRESCENT_WINDOWS);
+  }
+
+  private getAttackWindow(windows: AttackWindows): AttackWindow | null {
+    const animationWindows = windows[this.attackAnimation];
+    if (!this.attackType || !animationWindows) return null;
+
     const clipTime = this.attackDuration - this.attackTimer;
-    return trailWindows.some(([start, end]) => clipTime >= start && clipTime <= end);
+    const index = animationWindows.findIndex(([start, end]) => clipTime >= start && clipTime <= end);
+    if (index < 0) return null;
+
+    const [start, end] = animationWindows[index];
+    return { index, progress: (clipTime - start) / (end - start) };
+  }
+
+  public sampleSwing(windowIndex: number, target: SaberSwing): SaberSwing | null {
+    const trailWindow = PLAYER_ATTACK_CRESCENT_WINDOWS[this.attackAnimation]?.[windowIndex];
+    const clip = this.actions.get(this.attackAnimation)?.getClip();
+    if (!this.saber || !trailWindow || !clip) return null;
+
+    const probe = this.getProbe();
+    const [start, end] = trailWindow;
+    const [bladeStart, bladeLength] = this.saber.getBladeRange();
+
+    probe.mixer.stopAllAction();
+    probe.mixer.clipAction(clip).play();
+    this.saber.mesh.updateMatrix();
+
+    target.tips.forEach((tip, index) => {
+      probe.mixer.setTime(THREE.MathUtils.lerp(start, end, index / (target.tips.length - 1)));
+      probe.root.updateMatrixWorld(true);
+      this.probeMatrix.multiplyMatrices(probe.hand.matrixWorld, this.saber!.mesh.matrix);
+      target.roots[index].set(0, bladeStart, 0).applyMatrix4(this.probeMatrix);
+      tip.set(0, bladeStart + bladeLength, 0).applyMatrix4(this.probeMatrix);
+    });
+
+    return target;
+  }
+
+  private getProbe(): SwingProbe {
+    if (this.probe) return this.probe;
+
+    const root = cloneSkeleton(this.mesh);
+    root.position.set(0, 0, 0);
+    root.quaternion.identity();
+    root.scale.setScalar(1);
+
+    const hand = findBoneByName(root, WEAPON_HAND_BONE_NAME) ?? root;
+    this.probe = { hand, mixer: new THREE.AnimationMixer(root), root };
+
+    return this.probe;
   }
 
   public async loadMixamoAnimations(): Promise<void> {

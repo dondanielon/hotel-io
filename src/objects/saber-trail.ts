@@ -3,7 +3,7 @@ import { SABER_TRAIL_SAMPLES, TOON_SKIP_LAYER } from "@shared/constants";
 
 const SUBDIVISIONS = 4;
 
-type TrailSample = { age: number; base: THREE.Vector3; tip: THREE.Vector3; velocity: THREE.Vector3 };
+type TrailSample = { age: number; base: THREE.Vector3; tip: THREE.Vector3 };
 
 export type TrailEdge = { intensity: number; whiteness: number };
 
@@ -67,15 +67,11 @@ export class SaberTrail {
     this.mesh.layers.enable(TOON_SKIP_LAYER);
   }
 
-  public push(base: THREE.Vector3, tip: THREE.Vector3, velocity?: THREE.Vector3): void {
-    const sample = this.samples.length >= SABER_TRAIL_SAMPLES
-      ? this.samples.shift()!
-      : { age: 0, base: new THREE.Vector3(), tip: new THREE.Vector3(), velocity: new THREE.Vector3() };
+  public push(base: THREE.Vector3, tip: THREE.Vector3): void {
+    const sample = this.samples.length >= SABER_TRAIL_SAMPLES ? this.samples.shift()! : { age: 0, base: new THREE.Vector3(), tip: new THREE.Vector3() };
     sample.age = 0;
     sample.base.copy(base);
     sample.tip.copy(tip);
-    if (velocity) sample.velocity.copy(velocity);
-    else sample.velocity.set(0, 0, 0);
     this.samples.push(sample);
   }
 
@@ -85,11 +81,7 @@ export class SaberTrail {
   }
 
   public update(delta: number, lifetime: number, color: number): void {
-    for (const sample of this.samples) {
-      sample.age += delta;
-      sample.base.addScaledVector(sample.velocity, delta);
-      sample.tip.addScaledVector(sample.velocity, delta);
-    }
+    for (const sample of this.samples) sample.age += delta;
     while (this.samples.length > 0 && this.samples[0].age > lifetime) this.samples.shift();
 
     if (this.samples.length < 2) {

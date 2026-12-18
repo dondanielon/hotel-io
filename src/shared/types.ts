@@ -66,6 +66,7 @@ export interface PlayerSettings {
   attackRotationSpeed: number;
   attackSpeed: number;
   comboCooldown: number;
+  comboCrescentWidth: number;
   comboRelease1: number;
   comboRelease2: number;
   comboRelease3: number;

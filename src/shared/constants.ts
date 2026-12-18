@@ -111,6 +111,7 @@ export const SABER_BASE_WIDTH = 2;
 export const SABER_BLADE_LENGTH = 0.6;
 export const SABER_COLOR = 0x4feea9;
 export const SABER_CORE_WIDTH = 1;
+export const SABER_CRESCENT_SAMPLES = 9;
 export const SABER_FIST_CURL = [1, 1.25, 0.7];
 export const SABER_GLOW = 1.2;
 export const SABER_GLOW_INTENSITY = 2.5;
@@ -192,6 +193,7 @@ export const PLAYER_ATTACK_RELEASE = 0.65;
 export const PLAYER_ATTACK_ROTATION_SPEED = 18;
 export const PLAYER_ATTACK_SPEED = 1.5;
 export const PLAYER_COMBO_COOLDOWN = 450;
+export const PLAYER_COMBO_CRESCENT_WIDTH = 0.22;
 export const PLAYER_COMBO_HIT_SPEEDS = [5.95, 3, 2];
 export const PLAYER_COMBO_HITS = [GameAnimationAction.InwardSlashAngle, GameAnimationAction.OutwardSlash, GameAnimationAction.SwordAttack];
 export const PLAYER_COMBO_RELEASES = [1.9, 0.8, 0.7];
@@ -201,6 +203,11 @@ export const PLAYER_COMBO_WAKE_LIFETIME = 0.25;
 export const PLAYER_COMBO_WAKE_PARTICLE_SIZE = 0.06;
 export const PLAYER_COMBO_WAKE_PARTICLES = 140;
 export const PLAYER_COMBO_WAKE_SPEED = 4;
+export const PLAYER_ATTACK_CRESCENT_WINDOWS: Partial<Record<GameAnimationAction, Array<[number, number]>>> = {
+  [GameAnimationAction.InwardSlashAngle]: [[1.25, 1.46]],
+  [GameAnimationAction.OutwardSlash]: [[0.48, 0.64]],
+  [GameAnimationAction.SwordAttack]: [[0.5, 0.74]],
+};
 export const PLAYER_ATTACK_TRAIL_WINDOWS: Partial<Record<GameAnimationAction, Array<[number, number]>>> = {
   [GameAnimationAction.InwardSlashAngle]: [[0.35, 0.85], [1.25, 1.48]],
   [GameAnimationAction.OutwardSlash]: [[0.45, 0.66]],

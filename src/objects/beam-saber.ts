@@ -75,6 +75,10 @@ export class BeamSaber extends GameObject {
     return target.set(0, 1, 0).applyQuaternion(this.mesh.quaternion);
   }
 
+  public getBladeRange(): [start: number, length: number] {
+    return [this.bladeStart, this.length];
+  }
+
   public getBladeSegment(base: THREE.Vector3, tip: THREE.Vector3): number {
     const reach = this.bladeStart + this.length * this.ignition;
     this.mesh.updateWorldMatrix(true, false);

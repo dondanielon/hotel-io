@@ -1,21 +1,25 @@
 import * as THREE from "three/webgpu";
-import { Player } from "@objects/player";
-import { SaberTrail, SaberTrailOptions } from "@objects/saber-trail";
+import { Player, SaberSwing } from "@objects/player";
+import { SaberCrescent } from "@objects/saber-crescent";
+import { SaberTrail } from "@objects/saber-trail";
 import { GroundSampler, SwordSlash } from "@objects/sword-slash";
 import { ParticleManager } from "@managers/particle-manager";
 import { TerrainManager } from "@managers/terrain-manager";
 import { AttackType, ParticleStyle } from "@shared/enums";
 import { calculatePlayerRotationY } from "@shared/utils";
 import { GameStore, PlayerStore } from "@shared/stores";
-import { SLASH_DUST_LAND_COLORS, SLASH_DUST_WATER_COLORS, SLASH_GROUND_DUST_HEIGHT, SLASH_WATER_LEVEL } from "@shared/constants";
-
-const WAKE_OPTIONS: SaberTrailOptions = { base: { intensity: 0.9, whiteness: 0.6 }, tip: { intensity: 0.08, whiteness: 0 } };
+import { SABER_CRESCENT_SAMPLES, SLASH_DUST_LAND_COLORS, SLASH_DUST_WATER_COLORS, SLASH_GROUND_DUST_HEIGHT, SLASH_WATER_LEVEL } from "@shared/constants";
 
 export class AbilityManager {
+  private activeCrescents = new Map<string, { crescent: SaberCrescent; key: string }>();
   private base = new THREE.Vector3();
-  private bladeDirection = new THREE.Vector3();
+  private crescents: SaberCrescent[] = [];
   private edge = new THREE.Vector3();
   private ground: GroundSampler;
+  private swing: SaberSwing = {
+    roots: Array.from({ length: SABER_CRESCENT_SAMPLES }, () => new THREE.Vector3()),
+    tips: Array.from({ length: SABER_CRESCENT_SAMPLES }, () => new THREE.Vector3()),
+  };
   private lastTips = new Map<string, THREE.Vector3>();
   private slashes: SwordSlash[];
   private tip = new THREE.Vector3();
@@ -23,9 +27,7 @@ export class AbilityManager {
   private velocity = new THREE.Vector3();
   private wakeBudgets = new Map<string, number>();
   private wakeParticle = new THREE.Vector3();
-  private wakeTip = new THREE.Vector3();
   private wakeVelocity = new THREE.Vector3();
-  private wakes = new Map<string, SaberTrail>();
 
   constructor(
     private scene: THREE.Scene,
@@ -52,39 +54,94 @@ export class AbilityManager {
     for (const [playerId, player] of this.players) {
       if (!player.saber) continue;
 
-      const trail = this.getTrail(this.trails, playerId);
-      const wake = this.getTrail(this.wakes, playerId, WAKE_OPTIONS);
-      const active = player.isTrailActive() && player.saber.getBladeSegment(this.base, this.tip) > 0.5;
+      const trail = this.getTrail(playerId);
+      const ignited = player.saber.getBladeSegment(this.base, this.tip) > 0.5;
+      const active = ignited && player.isTrailActive();
       const lastTip = this.lastTips.get(playerId);
+      const crescentWindow = ignited && player.attackType === AttackType.QuickSword ? player.getCrescentWindow() : null;
 
       if (active) {
         trail.push(this.base, this.tip);
-        if (player.attackType === AttackType.QuickSword) this.emitWake(playerId, player, wake, delta * animationSpeed);
         if (lastTip) this.emitBladeSparks(lastTip, delta, saberColor);
         this.lastTips.set(playerId, (lastTip ?? new THREE.Vector3()).copy(this.tip));
       } else {
         this.lastTips.delete(playerId);
-        this.wakeBudgets.set(playerId, 0);
       }
 
+      if (crescentWindow) this.sweepCrescent(playerId, player, crescentWindow.index, crescentWindow.progress, delta * animationSpeed);
+      else this.releaseCrescent(playerId, player);
+
       trail.update(delta * animationSpeed, trailLifetime, saberColor);
-      wake.update(delta * animationSpeed, comboWakeLifetime, saberColor);
     }
+
+    this.crescents = this.crescents.filter((crescent) => {
+      const alive = crescent.update(delta * animationSpeed, comboWakeLifetime);
+      if (!alive) crescent.dispose();
+      return alive;
+    });
   }
 
-  private emitWake(playerId: string, player: Player, wake: SaberTrail, delta: number): void {
+  private sweepCrescent(playerId: string, player: Player, windowIndex: number, progress: number, delta: number): void {
+    const key = `${player.comboStep}:${windowIndex}`;
+    let active = this.activeCrescents.get(playerId);
+    if (active && active.key !== key) {
+      this.releaseCrescent(playerId, player);
+      active = undefined;
+    }
+
+    if (!active) {
+      const crescent = this.createCrescent(player, windowIndex);
+      if (!crescent) return;
+      active = { crescent, key };
+      this.activeCrescents.set(playerId, active);
+      this.wakeBudgets.set(playerId, 0);
+      this.scene.add(crescent.mesh);
+    }
+
+    active.crescent.setProgress(progress);
+    this.emitCrescentParticles(playerId, player, active.crescent, delta);
+  }
+
+  private createCrescent(player: Player, windowIndex: number): SaberCrescent | null {
+    const swing = player.sampleSwing(windowIndex, this.swing);
+    if (!swing) return null;
+
+    const { comboCrescentWidth, comboWakeExtension, saberColor, slashCoreColor } = PlayerStore.getState();
+
+    player.mesh.updateWorldMatrix(true, false);
+    const tips = swing.tips.map((tip, index) => {
+      const root = player.mesh.localToWorld(swing.roots[index].clone());
+      return player.mesh.localToWorld(tip.clone()).sub(root).multiplyScalar(comboWakeExtension).add(root);
+    });
+    const start = tips[0];
+    const end = tips[tips.length - 1];
+    const chord = new THREE.Line3(start, end);
+    const middle = tips.reduce((best, tip) => {
+      const distance = chord.closestPointToPoint(tip, true, this.edge).distanceTo(tip);
+      return distance > best.distance ? { distance, tip } : best;
+    }, { distance: -1, tip: tips[Math.floor(tips.length / 2)] }).tip;
+
+    return new SaberCrescent(start, middle, end, comboCrescentWidth * player.mesh.scale.y, saberColor, slashCoreColor);
+  }
+
+  private releaseCrescent(playerId: string, player: Player): void {
+    const crescent = this.activeCrescents.get(playerId)?.crescent;
+    if (!crescent) return;
+
+    const direction = player.attackDirection ?? this.wakeVelocity.set(Math.sin(player.mesh.rotation.y), 0, Math.cos(player.mesh.rotation.y));
+    crescent.release(this.wakeVelocity.copy(direction).multiplyScalar(PlayerStore.getState().comboWakeSpeed));
+    this.activeCrescents.delete(playerId);
+    this.crescents.push(crescent);
+  }
+
+  private emitCrescentParticles(playerId: string, player: Player, crescent: SaberCrescent, delta: number): void {
     if (!player.attackDirection) return;
 
-    const { comboWakeExtension, comboWakeLifetime, comboWakeParticleSize, comboWakeParticles, comboWakeSpeed, saberColor, saberLength } = PlayerStore.getState();
-
-    this.bladeDirection.subVectors(this.tip, this.base).normalize();
-    this.wakeTip.copy(this.tip).addScaledVector(this.bladeDirection, saberLength * comboWakeExtension * player.mesh.scale.y);
-    this.wakeVelocity.copy(player.attackDirection).multiplyScalar(comboWakeSpeed);
-    wake.push(this.tip, this.wakeTip, this.wakeVelocity);
+    const { comboWakeLifetime, comboWakeParticleSize, comboWakeParticles, comboWakeSpeed, saberColor } = PlayerStore.getState();
 
     let budget = (this.wakeBudgets.get(playerId) ?? 0) + comboWakeParticles * delta;
     for (; budget >= 1; budget--) {
-      this.wakeParticle.lerpVectors(this.base, this.wakeTip, Math.sqrt(Math.random()));
+      crescent.sampleEdge(this.wakeParticle, Math.random());
       this.particles.emit({
         color: [saberColor, 0xffffff],
         count: 1,
@@ -109,11 +166,11 @@ export class AbilityManager {
     return this.slashes.length;
   }
 
-  private getTrail(trails: Map<string, SaberTrail>, playerId: string, options?: SaberTrailOptions): SaberTrail {
-    let trail = trails.get(playerId);
+  private getTrail(playerId: string): SaberTrail {
+    let trail = this.trails.get(playerId);
     if (!trail) {
-      trail = new SaberTrail(options);
-      trails.set(playerId, trail);
+      trail = new SaberTrail();
+      this.trails.set(playerId, trail);
       this.scene.add(trail.mesh);
     }
     return trail;
