@@ -5,7 +5,7 @@ import { GameStore } from "@root/shared/stores";
 import { GameObject } from "@root/objects/game-object";
 import { Action } from "@root/shared/enums";
 import { Cylinder } from "@root/objects/cylinder";
-import { handleActiveInput, setDebugMode } from "@root/shared/utils";
+import { handleActiveInput, removeOrAppendConsole, setDebugMode } from "@root/shared/utils";
 
 const LOCAL_STORAGE_COMMAND_HISTORY_KEY = "console-command-history";
 const LOCAL_STORAGE_OUTPUT_KEY = "console-output";
@@ -109,6 +109,7 @@ export class UIConsole extends HTMLElement {
           const option = args?.[0]?.toLowerCase();
           if (option && option !== "on" && option !== "off") return "Usage: /debug [on|off]";
           const enabled = setDebugMode(option === "on" ? true : option === "off" ? false : undefined);
+          removeOrAppendConsole();
           return `Debug mode ${enabled ? "enabled" : "disabled"}`;
         },
       },
