@@ -13,14 +13,16 @@ export class SwordSlash extends GameObject {
   private core: THREE.Mesh;
   private gradient: THREE.CanvasTexture | null = null;
   private settings: PlayerSettings;
+  private size: number;
 
-  constructor(ownerId: string, origin: THREE.Vector3, direction: THREE.Vector3) {
+  constructor(ownerId: string, origin: THREE.Vector3, direction: THREE.Vector3, size = 1, mirror = 1) {
     super();
     this.direction = direction.clone().setY(0).normalize();
     this.elapsed = 0;
     this.name = "sword-slash";
     this.ownerId = ownerId;
     this.settings = PlayerStore.getState();
+    this.size = size;
 
     const { slashColor, slashCoreColor, slashHeight, slashRadius, slashTilt } = this.settings;
 
@@ -29,7 +31,7 @@ export class SwordSlash extends GameObject {
 
     const group = new THREE.Group();
     group.add(this.blade, this.core);
-    group.rotation.z = THREE.MathUtils.degToRad(slashTilt);
+    group.rotation.z = THREE.MathUtils.degToRad(slashTilt) * mirror;
 
     this.mesh = new THREE.Group();
     this.mesh.add(group);
@@ -45,7 +47,7 @@ export class SwordSlash extends GameObject {
     const fade = Math.min(life / 0.12, 1) * (1 - Math.pow(life, 2.2));
 
     this.mesh.position.addScaledVector(this.direction, this.settings.slashSpeed * delta);
-    this.mesh.scale.setScalar(spread);
+    this.mesh.scale.setScalar(spread * this.size);
 
     (this.blade.material as THREE.MeshBasicMaterial).opacity = fade;
     (this.core.material as THREE.MeshBasicMaterial).opacity = fade * 0.85;

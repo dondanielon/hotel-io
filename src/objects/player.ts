@@ -2,7 +2,7 @@ import * as THREE from "three/webgpu";
 import { GLTF } from "three/examples/jsm/Addons.js";
 import { GameObject } from "@objects/game-object";
 import { Weapon } from "@objects/weapon";
-import { GameAnimationAction, WeaponSkin } from "@shared/enums";
+import { AttackType, GameAnimationAction, WeaponSkin } from "@shared/enums";
 import { findBoneByName } from "@shared/utils";
 import { PlayerStore } from "@shared/stores";
 import { PLAYER_ANIMATION_CLIP_ALIASES, PLAYER_ATTACK_DURATION, WEAPON_HAND_BONE_NAME } from "@shared/constants";
@@ -11,6 +11,8 @@ export class Player extends GameObject {
   public attackDirection: THREE.Vector3 | null;
   public readonly attackDuration: number;
   public attackTimer: number;
+  public attackType: AttackType | null;
+  public comboIndex: number;
   public dashDirection: THREE.Vector3 | null;
   public dashTimer: number;
   public id: string;
@@ -34,6 +36,8 @@ export class Player extends GameObject {
     super();
     this.attackDirection = null;
     this.attackTimer = 0;
+    this.attackType = null;
+    this.comboIndex = 0;
     this.baseScale = mesh.scale.x;
     this.currentAction = null;
     this.currentAnimation = null;
@@ -132,10 +136,17 @@ export class Player extends GameObject {
     this.weapon = weapon ?? null;
   }
 
-  public startSwordAttack(direction: THREE.Vector3): void {
+  public startSwordAttack(direction: THREE.Vector3, type: AttackType = AttackType.Sword): void {
+    const { attackSpeed, quickSpeed } = PlayerStore.getState();
+    const action = this.actions.get(GameAnimationAction.SwordAttack);
+    const quick = type === AttackType.QuickSword;
+
     this.attackDirection = direction.clone().setY(0).normalize();
     this.attackTimer = this.attackDuration;
-    this.actions.get(GameAnimationAction.SwordAttack)?.setEffectiveTimeScale(PlayerStore.getState().attackSpeed);
+    this.attackType = type;
+    this.comboIndex = quick ? this.comboIndex + 1 : 0;
+    if (action === this.currentAction) action?.reset();
+    action?.setEffectiveTimeScale(quick ? quickSpeed : attackSpeed);
     this.isAttacking = true;
     this.isMoving = false;
     this.slashPending = true;
@@ -145,6 +156,8 @@ export class Player extends GameObject {
   public cancelSwordAttack(): void {
     this.attackDirection = null;
     this.attackTimer = 0;
+    this.attackType = null;
+    this.comboIndex = 0;
     this.isAttacking = false;
     this.slashPending = false;
   }

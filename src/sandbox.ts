@@ -155,7 +155,7 @@ export class Sandbox {
   }
 
   private async setupTerrain(): Promise<void> {
-    const island = new SandboxIsland(92384395834534534);
+    const island = new SandboxIsland(92384395835);
     // const island = new SandboxIsland();
     const map = island.terrain;
 
@@ -257,6 +257,7 @@ export class Sandbox {
         ? {
             animation: this.mainPlayer.getActiveAnimation(),
             attacking: this.mainPlayer.isAttacking,
+            combo: this.mainPlayer.comboIndex,
             dashing: this.mainPlayer.isDashing,
             moving: this.mainPlayer.isMoving,
             position: this.mainPlayer.mesh.position.toArray() as [number, number, number],

@@ -74,6 +74,10 @@ export interface PlayerSettings {
   impactLifetime: number;
   impactSize: number;
   impactSpeed: number;
+  quickCooldown: number;
+  quickRelease: number;
+  quickSlashScale: number;
+  quickSpeed: number;
   rotationSpeed: number;
   runSpeed: number;
   scale: number;
@@ -99,6 +103,7 @@ export interface GameState {
   gameMode: "sandbox" | "multiplayer" | null;
   isInputFocused: boolean;
   lastDashTime: number;
+  lastQuickAttackTime: number;
   lastSwordAttackTime: number;
   mainPlayerId: string;
   activeBoundaryVertex: number | null;
@@ -128,6 +133,7 @@ export interface DebugState {
   player: {
     animation: string;
     attacking: boolean;
+    combo: number;
     dashing: boolean;
     moving: boolean;
     position: [number, number, number];

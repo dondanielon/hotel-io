@@ -3,7 +3,7 @@ import { assert, removeObjectContextMenuIfPresent, isTargetingMainCanvas, remove
 import { GameStore, PlayerStore } from "@shared/stores";
 import { Player } from "@objects/player";
 import { ContextMenuAction, UIObjectContextMenu } from "@ui/object-context-menu";
-import { Action, KeyPressed } from "@shared/enums";
+import { Action, AttackType, KeyPressed } from "@shared/enums";
 import { TerrainManager } from "@managers/terrain-manager";
 
 import {
@@ -21,6 +21,7 @@ type PendingInput =
       target: THREE.Vector3;
     }
   | {
+      attackType: AttackType;
       type: "attack";
       target: THREE.Vector3;
     };
@@ -139,28 +140,31 @@ export class InputManager {
 
       if (keyPressed === KeyPressed.PlayerRunToggle) {
         if (GameStore.getState().isInputFocused) return;
+        event.preventDefault();
         removeObjectContextMenuIfPresent();
 
         this.mainPlayer.toggleRun();
         return;
       }
 
-      if (keyPressed === KeyPressed.PlayerSwordAttack) {
+      if (keyPressed === KeyPressed.PlayerSwordAttack || keyPressed === KeyPressed.PlayerQuickAttack) {
         if (GameStore.getState().isInputFocused) return;
         removeObjectContextMenuIfPresent();
 
+        const attackType = keyPressed === KeyPressed.PlayerQuickAttack ? AttackType.QuickSword : AttackType.Sword;
         const intersectionPoint = this.getTerrainIntersection();
         assert(intersectionPoint, "intersectionPoint");
 
         if (this.mainPlayer.isDashing) {
           this.pendingInput = {
+            attackType,
             type: "attack",
             target: intersectionPoint.clone(),
           };
           return;
         }
 
-        this.tryStartSwordAttack(intersectionPoint);
+        this.tryStartSwordAttack(intersectionPoint, attackType);
         return;
       }
 
@@ -273,8 +277,13 @@ export class InputManager {
     return timestamp > Date.now() - PlayerStore.getState().dashCooldown;
   }
 
-  private swordAttackCooldownActive(timestamp: number): boolean {
-    return timestamp > Date.now() - PlayerStore.getState().attackCooldown;
+  private swordAttackCooldownActive(type: AttackType): boolean {
+    const { lastQuickAttackTime, lastSwordAttackTime } = GameStore.getState();
+    const { attackCooldown, quickCooldown } = PlayerStore.getState();
+
+    return type === AttackType.QuickSword
+      ? lastQuickAttackTime > Date.now() - quickCooldown
+      : lastSwordAttackTime > Date.now() - attackCooldown;
   }
 
   private consumePendingInput(): void {
@@ -286,7 +295,7 @@ export class InputManager {
       return;
     }
 
-    if (this.tryStartSwordAttack(this.pendingInput.target)) {
+    if (this.tryStartSwordAttack(this.pendingInput.target, this.pendingInput.attackType)) {
       this.pendingInput = null;
     }
   }
@@ -296,17 +305,20 @@ export class InputManager {
     this.mainPlayer.isMoving = true;
   }
 
-  private tryStartSwordAttack(target: THREE.Vector3): boolean {
-    if (this.mainPlayer.isAttacking) return false;
-    if (this.swordAttackCooldownActive(GameStore.getState().lastSwordAttackTime)) return false;
+  private tryStartSwordAttack(target: THREE.Vector3, type: AttackType): boolean {
+    const player = this.mainPlayer;
+    const chaining = type === AttackType.QuickSword && player.attackType === AttackType.QuickSword && !player.slashPending;
+
+    if (player.isAttacking && !chaining) return false;
+    if (this.swordAttackCooldownActive(type)) return false;
 
     const attackDirection = new THREE.Vector3()
       .subVectors(target, this.mainPlayer.getPosition())
       .setY(0)
       .normalize();
 
-    this.mainPlayer.startSwordAttack(attackDirection);
-    GameStore.update("lastSwordAttackTime", Date.now());
+    this.mainPlayer.startSwordAttack(attackDirection, type);
+    GameStore.update(type === AttackType.QuickSword ? "lastQuickAttackTime" : "lastSwordAttackTime", Date.now());
 
     return true;
   }

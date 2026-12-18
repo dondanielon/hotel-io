@@ -2,7 +2,7 @@ import * as THREE from "three/webgpu";
 import { Player } from "@objects/player";
 import { SwordSlash } from "@objects/sword-slash";
 import { ParticleManager } from "@managers/particle-manager";
-import { ParticleStyle } from "@shared/enums";
+import { AttackType, ParticleStyle } from "@shared/enums";
 import { calculatePlayerRotationY } from "@shared/utils";
 import { PlayerStore } from "@shared/stores";
 import { SLASH_IMPACT_COLORS, SLASH_TRAIL_COLORS } from "@shared/constants";
@@ -33,15 +33,13 @@ export class AbilityManager {
   private handlePlayerSwordAttack(player: Player, delta: number): void {
     if (!player.isAttacking || !player.attackDirection) return;
 
-    const { attackRelease, attackRotationSpeed, attackSpeed } = PlayerStore.getState();
+    const { attackRelease, attackRotationSpeed, attackSpeed, quickRelease, quickSpeed } = PlayerStore.getState();
+    const quick = player.attackType === AttackType.QuickSword;
 
-    player.attackTimer -= delta * attackSpeed;
+    player.attackTimer -= delta * (quick ? quickSpeed : attackSpeed);
 
     if (player.attackTimer <= 0) {
-      player.isAttacking = false;
-      player.attackDirection = null;
-      player.attackTimer = 0;
-      player.slashPending = false;
+      player.cancelSwordAttack();
       return;
     }
 
@@ -52,7 +50,7 @@ export class AbilityManager {
       delta,
     );
 
-    if (player.slashPending && player.attackTimer <= player.attackDuration - attackRelease) {
+    if (player.slashPending && player.attackTimer <= player.attackDuration - (quick ? quickRelease : attackRelease)) {
       player.slashPending = false;
       this.spawnSlash(player);
     }
@@ -62,15 +60,18 @@ export class AbilityManager {
     if (!player.attackDirection) return;
 
     const settings = PlayerStore.getState();
-    const origin = player.getSlashOrigin(settings.slashSpawnForward, player.mesh.position.y + settings.slashSpawnHeight);
-    const slash = new SwordSlash(player.id, origin, player.attackDirection);
+    const quick = player.attackType === AttackType.QuickSword;
+    const size = quick ? settings.quickSlashScale : 1;
+    const mirror = quick && player.comboIndex % 2 === 0 ? -1 : 1;
+    const origin = player.getSlashOrigin(settings.slashSpawnForward * size, player.mesh.position.y + settings.slashSpawnHeight);
+    const slash = new SwordSlash(player.id, origin, player.attackDirection, size, mirror);
 
     this.slashes.push(slash);
     this.scene.add(slash.mesh);
 
     this.particles.emit({
       color: SLASH_IMPACT_COLORS,
-      count: settings.impactCount,
+      count: Math.round(settings.impactCount * size),
       direction: player.attackDirection,
       gravity: -3,
       lifetime: settings.impactLifetime,

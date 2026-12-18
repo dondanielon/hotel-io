@@ -44,9 +44,15 @@ export enum ParticleStyle {
 
 export enum KeyPressed {
   PlayerDash = "w",
-  PlayerRunToggle = "q",
-  PlayerSwordAttack = "e",
+  PlayerQuickAttack = "e",
+  PlayerRunToggle = " ",
+  PlayerSwordAttack = "q",
   Console = "`",
+}
+
+export enum AttackType {
+  QuickSword = "quick-sword",
+  Sword = "sword",
 }
 
 export enum WeaponSkin {
