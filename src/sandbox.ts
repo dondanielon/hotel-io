@@ -103,7 +103,7 @@ export class Sandbox {
     );
     this.objectMovementManager = new ObjectMovementManager(this.players, this.terrainManager);
     this.particleManager = new ParticleManager(this.scene);
-    this.abilityManager = new AbilityManager(this.scene, this.players, this.particleManager);
+    this.abilityManager = new AbilityManager(this.scene, this.players, this.particleManager, this.terrainManager);
     this.waterManager = new WaterManager(this.scene);
     this.islandManager = new IslandManager(this.scene, this.island);
     this.toonManager = new ToonManager(this.scene);

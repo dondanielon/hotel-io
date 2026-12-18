@@ -3,7 +3,13 @@ import { SABER_TRAIL_SAMPLES, TOON_SKIP_LAYER } from "@shared/constants";
 
 const SUBDIVISIONS = 4;
 
-type TrailSample = { age: number; base: THREE.Vector3; tip: THREE.Vector3 };
+type TrailSample = { age: number; base: THREE.Vector3; tip: THREE.Vector3; velocity: THREE.Vector3 };
+
+export type TrailEdge = { intensity: number; whiteness: number };
+
+export type SaberTrailOptions = { base: TrailEdge; tip: TrailEdge };
+
+const DEFAULT_OPTIONS: SaberTrailOptions = { base: { intensity: 0, whiteness: 0 }, tip: { intensity: 0.95, whiteness: 0.55 } };
 
 const catmullRom = (target: THREE.Vector3, p0: THREE.Vector3, p1: THREE.Vector3, p2: THREE.Vector3, p3: THREE.Vector3, t: number): THREE.Vector3 => {
   const t2 = t * t;
@@ -27,7 +33,7 @@ export class SaberTrail {
   private tint = new THREE.Color();
   private white = new THREE.Color(0xffffff);
 
-  constructor() {
+  constructor(private options: SaberTrailOptions = DEFAULT_OPTIONS) {
     const vertexCount = SABER_TRAIL_SAMPLES * SUBDIVISIONS * 2;
     const indices: number[] = [];
 
@@ -61,11 +67,15 @@ export class SaberTrail {
     this.mesh.layers.enable(TOON_SKIP_LAYER);
   }
 
-  public push(base: THREE.Vector3, tip: THREE.Vector3): void {
-    const sample = this.samples.length >= SABER_TRAIL_SAMPLES ? this.samples.shift()! : { age: 0, base: new THREE.Vector3(), tip: new THREE.Vector3() };
+  public push(base: THREE.Vector3, tip: THREE.Vector3, velocity?: THREE.Vector3): void {
+    const sample = this.samples.length >= SABER_TRAIL_SAMPLES
+      ? this.samples.shift()!
+      : { age: 0, base: new THREE.Vector3(), tip: new THREE.Vector3(), velocity: new THREE.Vector3() };
     sample.age = 0;
     sample.base.copy(base);
     sample.tip.copy(tip);
+    if (velocity) sample.velocity.copy(velocity);
+    else sample.velocity.set(0, 0, 0);
     this.samples.push(sample);
   }
 
@@ -75,7 +85,11 @@ export class SaberTrail {
   }
 
   public update(delta: number, lifetime: number, color: number): void {
-    for (const sample of this.samples) sample.age += delta;
+    for (const sample of this.samples) {
+      sample.age += delta;
+      sample.base.addScaledVector(sample.velocity, delta);
+      sample.tip.addScaledVector(sample.velocity, delta);
+    }
     while (this.samples.length > 0 && this.samples[0].age > lifetime) this.samples.shift();
 
     if (this.samples.length < 2) {
@@ -102,8 +116,8 @@ export class SaberTrail {
 
         catmullRom(this.scratchBase, p0.base, p1.base, p2.base, p3.base, t);
         catmullRom(this.scratchTip, p0.tip, p1.tip, p2.tip, p3.tip, t);
-        this.writeVertex(vertex++, this.scratchBase, this.tint, 0);
-        this.writeVertex(vertex++, this.scratchTip, this.white, fade * 0.95);
+        this.writeVertex(vertex++, this.scratchBase, this.options.base, fade);
+        this.writeVertex(vertex++, this.scratchTip, this.options.tip, fade);
       }
     }
 
@@ -118,10 +132,11 @@ export class SaberTrail {
     (this.mesh.material as THREE.Material).dispose();
   }
 
-  private writeVertex(index: number, position: THREE.Vector3, color: THREE.Color, intensity: number): void {
+  private writeVertex(index: number, position: THREE.Vector3, edge: TrailEdge, fade: number): void {
+    const intensity = edge.intensity * fade;
     position.toArray(this.positions, index * 3);
-    this.colors[index * 3] = THREE.MathUtils.lerp(this.tint.r, color.r, 0.55) * intensity;
-    this.colors[index * 3 + 1] = THREE.MathUtils.lerp(this.tint.g, color.g, 0.55) * intensity;
-    this.colors[index * 3 + 2] = THREE.MathUtils.lerp(this.tint.b, color.b, 0.55) * intensity;
+    this.colors[index * 3] = THREE.MathUtils.lerp(this.tint.r, this.white.r, edge.whiteness) * intensity;
+    this.colors[index * 3 + 1] = THREE.MathUtils.lerp(this.tint.g, this.white.g, edge.whiteness) * intensity;
+    this.colors[index * 3 + 2] = THREE.MathUtils.lerp(this.tint.b, this.white.b, edge.whiteness) * intensity;
   }
 }

@@ -27,6 +27,7 @@ type PendingInput =
     };
 
 export class InputManager {
+  private aimPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   private clickPointer: THREE.Mesh<THREE.CircleGeometry, THREE.MeshBasicMaterial> | null;
   private clickPointerTimer: number;
   private suppressNextTerrainClick: boolean;
@@ -152,7 +153,7 @@ export class InputManager {
         removeObjectContextMenuIfPresent();
 
         const attackType = keyPressed === KeyPressed.PlayerQuickAttack ? AttackType.QuickSword : AttackType.Sword;
-        const intersectionPoint = this.getTerrainIntersection();
+        const intersectionPoint = this.getAimPoint();
         assert(intersectionPoint, "intersectionPoint");
 
         if (this.mainPlayer.isDashing) {
@@ -258,6 +259,16 @@ export class InputManager {
       }
     });
     return closestIndex;
+  }
+
+  private getAimPoint(): THREE.Vector3 | null {
+    const { mouseLocation } = GameStore.getState();
+    const sample = this.terrainManager.sampleFromCamera(mouseLocation, this.camera)?.point;
+    if (sample) return sample;
+
+    this.raycaster.setFromCamera(mouseLocation, this.camera);
+    this.aimPlane.constant = -this.mainPlayer.getPosition().y;
+    return this.raycaster.ray.intersectPlane(this.aimPlane, new THREE.Vector3());
   }
 
   private getTerrainIntersection(): THREE.Vector3 | null {
