@@ -23,6 +23,75 @@ export interface TerrainBoundaryPoint {
   z: number;
 }
 
+export type CameraToneMapping = "none" | "linear" | "reinhard" | "cineon" | "aces" | "agx" | "neutral";
+
+export interface CameraSettings {
+  autoRotateSpeed: number;
+  collisionEnabled: boolean;
+  collisionPadding: number;
+  distance: number;
+  distanceMax: number;
+  distanceMin: number;
+  exposure: number;
+  far: number;
+  fogFar: number;
+  fogNear: number;
+  followLag: number;
+  fov: number;
+  near: number;
+  orbitSensitivity: number;
+  pitch: number;
+  pitchMax: number;
+  pitchMin: number;
+  pixelRatio: number;
+  roll: number;
+  rotationLag: number;
+  shakeAmplitude: number;
+  shakeDuration: number;
+  shakeFrequency: number;
+  shoulderOffset: number;
+  targetHeight: number;
+  toneMapping: CameraToneMapping;
+  yaw: number;
+  zoom: number;
+  zoomSensitivity: number;
+}
+
+export interface PlayerSettings {
+  animationFade: number;
+  animationSpeed: number;
+  attackCooldown: number;
+  attackFade: number;
+  attackRelease: number;
+  attackRotationSpeed: number;
+  attackSpeed: number;
+  dashCooldown: number;
+  dashDuration: number;
+  dashFade: number;
+  dashRotationSpeed: number;
+  dashSpeed: number;
+  impactCount: number;
+  impactLifetime: number;
+  impactSize: number;
+  impactSpeed: number;
+  rotationSpeed: number;
+  runSpeed: number;
+  scale: number;
+  slashArc: number;
+  slashColor: number;
+  slashCoreColor: number;
+  slashGrow: number;
+  slashHeight: number;
+  slashLifetime: number;
+  slashRadius: number;
+  slashSpawnForward: number;
+  slashSpawnHeight: number;
+  slashSpeed: number;
+  slashTilt: number;
+  trailRate: number;
+  walkSpeed: number;
+}
+
 export interface GameState {
   action: Action;
   camera: THREE.PerspectiveCamera | null;

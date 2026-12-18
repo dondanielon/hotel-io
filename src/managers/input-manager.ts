@@ -1,6 +1,6 @@
 import * as THREE from "three/webgpu";
 import { assert, removeObjectContextMenuIfPresent, isTargetingMainCanvas, removeOrAppendConsole } from "@shared/utils";
-import { GameStore } from "@shared/stores";
+import { GameStore, PlayerStore } from "@shared/stores";
 import { Player } from "@objects/player";
 import { ContextMenuAction, UIObjectContextMenu } from "@ui/object-context-menu";
 import { Action, KeyPressed } from "@shared/enums";
@@ -12,9 +12,6 @@ import {
   INPUT_POINTER_OFFSET,
   INPUT_POINTER_RADIUS,
   INPUT_POINTER_SEGMENTS,
-  PLAYER_ATTACK_DELAY,
-  PLAYER_DASH_DELAY,
-  PLAYER_DASH_DURATION,
   UI_OBJECT_CONTEXT_MENU_TAG_NAME,
 } from "@root/shared/constants";
 
@@ -185,7 +182,7 @@ export class InputManager {
         this.mainPlayer.cancelSwordAttack();
         this.mainPlayer.isDashing = true;
         this.mainPlayer.dashDirection = dashDirection;
-        this.mainPlayer.dashTimer = PLAYER_DASH_DURATION;
+        this.mainPlayer.dashTimer = PlayerStore.getState().dashDuration;
         this.mainPlayer.isMoving = false;
         this.mainPlayer.targetPosition = null;
 
@@ -273,11 +270,11 @@ export class InputManager {
   }
 
   private dashCooldownActive(timestamp: number): boolean {
-    return timestamp > Date.now() - PLAYER_DASH_DELAY;
+    return timestamp > Date.now() - PlayerStore.getState().dashCooldown;
   }
 
   private swordAttackCooldownActive(timestamp: number): boolean {
-    return timestamp > Date.now() - PLAYER_ATTACK_DELAY;
+    return timestamp > Date.now() - PlayerStore.getState().attackCooldown;
   }
 
   private consumePendingInput(): void {

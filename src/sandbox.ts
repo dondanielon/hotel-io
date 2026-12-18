@@ -22,6 +22,7 @@ import {
   CAMERA_FAR_VIEW,
   CAMERA_FOV,
   CAMERA_NEAR_VIEW,
+  PLAYER_RESPAWN_EVENT,
   PLAYER_SANDBOX_INITIAL_POSITION_X,
   PLAYER_SANDBOX_INITIAL_POSITION_Y,
   PLAYER_SANDBOX_INITIAL_POSITION_Z,
@@ -93,8 +94,14 @@ export class Sandbox {
       this.terrainManager,
     );
     this.editorManager = new EditorManager(this.scene, this.camera, this.terrain);
-    this.cameraManager = new CameraManager(this.camera, this.mainPlayer);
     this.lightManager = new LightManager(this.scene, this.mainPlayer);
+    this.cameraManager = new CameraManager(
+      this.camera,
+      this.mainPlayer,
+      this.renderer,
+      this.scene,
+      this.island.terrain,
+    );
     this.objectMovementManager = new ObjectMovementManager(this.players, this.terrainManager);
     this.particleManager = new ParticleManager(this.scene);
     this.abilityManager = new AbilityManager(this.scene, this.players, this.particleManager);
@@ -134,8 +141,6 @@ export class Sandbox {
   private setupRenderer(): void {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    this.renderer.toneMapping = THREE.NeutralToneMapping;
-    this.renderer.toneMappingExposure = 1;
     this.renderer.domElement.id = SETTING_SANDBOX_MAIN_CANVAS_ID;
     this.renderer.setPixelRatio(window.devicePixelRatio || 1);
     this.renderer.setSize(window.innerWidth, window.innerHeight);
@@ -150,7 +155,8 @@ export class Sandbox {
   }
 
   private async setupTerrain(): Promise<void> {
-    const island = new SandboxIsland();
+    const island = new SandboxIsland(92384395834534534);
+    // const island = new SandboxIsland();
     const map = island.terrain;
 
     this.island = island;
@@ -179,10 +185,7 @@ export class Sandbox {
 
     this.terrain = collider;
     this.terrainManager = new TerrainManager(map);
-    GameStore.update(
-      "terrainBoundary",
-      this.terrainManager.setBoundary(island.boundary),
-    );
+    GameStore.update("terrainBoundary", this.terrainManager.setBoundary(island.boundary));
     new MapBoundsManager(this.scene, this.terrainManager);
     this.scene.add(collider);
   }
@@ -213,6 +216,20 @@ export class Sandbox {
   private setupUI(): void {
     window.addEventListener("focusin", () => handleActiveInput());
     window.addEventListener("focusout", () => GameStore.update("isInputFocused", false));
+    window.addEventListener(PLAYER_RESPAWN_EVENT, () => this.respawnPlayer());
+  }
+
+  private respawnPlayer(): void {
+    if (!this.mainPlayer || !this.terrainManager) return;
+
+    const x = PLAYER_SANDBOX_INITIAL_POSITION_X;
+    const z = PLAYER_SANDBOX_INITIAL_POSITION_Z;
+
+    this.mainPlayer.cancelSwordAttack();
+    this.mainPlayer.isDashing = false;
+    this.mainPlayer.isMoving = false;
+    this.mainPlayer.targetPosition = null;
+    this.mainPlayer.setPosition(x, this.terrainManager.getHeightAt(x, z, PLAYER_SANDBOX_INITIAL_POSITION_Y), z);
   }
 
   private publishDebugState(delta: number): void {

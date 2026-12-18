@@ -1,13 +1,152 @@
-import { DebugStore, GameStore } from "@shared/stores";
-import { BoundaryDisplayMode, DebugState, TerrainBoundaryPoint } from "@shared/types";
+import * as THREE from "three/webgpu";
+import { StoreManager } from "@managers/store-manager";
+import { CameraStore, DEFAULT_CAMERA_SETTINGS, DEFAULT_PLAYER_SETTINGS, DebugStore, GameStore, PlayerStore } from "@shared/stores";
+import { BoundaryDisplayMode, CameraSettings, DebugState, PlayerSettings, TerrainBoundaryPoint } from "@shared/types";
 import { handleActiveInput, setDebugMode } from "@shared/utils";
+import { CAMERA_SHAKE_EVENT, PLAYER_RESPAWN_EVENT } from "@shared/constants";
+import { SettingsEditor, SettingsGroup } from "@ui/settings-editor";
 
-type DebugTab = "status" | "terrain";
+type DebugTab = "status" | "camera" | "player" | "terrain";
+
+const CAMERA_GROUPS: SettingsGroup<CameraSettings>[] = [
+  {
+    title: "Lens",
+    fields: [
+      { key: "fov", label: "Field of view (°)", max: 120, min: 10, step: 1, type: "range" },
+      { key: "zoom", label: "Zoom", max: 4, min: 0.25, step: 0.05, type: "range" },
+      { key: "roll", label: "Roll / dutch (°)", max: 45, min: -45, step: 0.5, type: "range" },
+      { key: "near", label: "Near clip", max: 5, min: 0.01, step: 0.01, type: "range" },
+      { key: "far", label: "Far clip", max: 3000, min: 50, step: 10, type: "range" },
+    ],
+  },
+  {
+    title: "Rig",
+    fields: [
+      { key: "distance", label: "Distance", max: 80, min: 1, step: 0.1, type: "range" },
+      { key: "pitch", label: "Pitch (°)", max: 89, min: -30, step: 0.5, type: "range" },
+      { key: "yaw", label: "Yaw (°)", max: 180, min: -180, step: 0.5, type: "range" },
+      { key: "targetHeight", label: "Target height", max: 4, min: -1, step: 0.05, type: "range" },
+      { key: "shoulderOffset", label: "Shoulder offset", max: 4, min: -4, step: 0.05, type: "range" },
+    ],
+  },
+  {
+    title: "Limits",
+    fields: [
+      { key: "distanceMin", label: "Min distance", max: 40, min: 0.5, step: 0.1, type: "range" },
+      { key: "distanceMax", label: "Max distance", max: 200, min: 2, step: 0.5, type: "range" },
+      { key: "pitchMin", label: "Min pitch (°)", max: 89, min: -89, step: 0.5, type: "range" },
+      { key: "pitchMax", label: "Max pitch (°)", max: 89, min: -89, step: 0.5, type: "range" },
+    ],
+  },
+  {
+    title: "Motion",
+    fields: [
+      { key: "followLag", label: "Follow lag (s)", max: 1, min: 0, step: 0.01, type: "range" },
+      { key: "rotationLag", label: "Rotation lag (s)", max: 1, min: 0, step: 0.01, type: "range" },
+      { key: "autoRotateSpeed", label: "Auto rotate (°/s)", max: 90, min: -90, step: 1, type: "range" },
+      { key: "orbitSensitivity", label: "Orbit sensitivity", max: 5, min: 0.1, step: 0.1, type: "range" },
+      { key: "zoomSensitivity", label: "Zoom sensitivity", max: 5, min: 0.1, step: 0.1, type: "range" },
+    ],
+  },
+  {
+    title: "Collision",
+    fields: [
+      { key: "collisionEnabled", label: "Avoid terrain", type: "toggle" },
+      { key: "collisionPadding", label: "Padding", max: 2, min: 0, step: 0.05, type: "range" },
+    ],
+  },
+  {
+    title: "Shake",
+    fields: [
+      { key: "shakeAmplitude", label: "Amplitude", max: 2, min: 0, step: 0.01, type: "range" },
+      { key: "shakeFrequency", label: "Frequency (Hz)", max: 40, min: 1, step: 0.5, type: "range" },
+      { key: "shakeDuration", label: "Duration (s)", max: 3, min: 0.05, step: 0.05, type: "range" },
+    ],
+  },
+  {
+    title: "Render",
+    fields: [
+      { key: "toneMapping", label: "Tone mapping", options: ["neutral", "aces", "agx", "reinhard", "cineon", "linear", "none"], type: "select" },
+      { key: "exposure", label: "Exposure", max: 3, min: 0, step: 0.01, type: "range" },
+      { key: "pixelRatio", label: "Pixel ratio", max: 3, min: 0.25, step: 0.05, type: "range" },
+      { key: "fogNear", label: "Fog near", max: 1500, min: 0, step: 5, type: "range" },
+      { key: "fogFar", label: "Fog far", max: 3000, min: 10, step: 10, type: "range" },
+    ],
+  },
+];
+
+const PLAYER_GROUPS: SettingsGroup<PlayerSettings>[] = [
+  {
+    title: "Movement",
+    fields: [
+      { key: "walkSpeed", label: "Walk speed", max: 10, min: 0, step: 0.05, type: "range" },
+      { key: "runSpeed", label: "Run speed", max: 20, min: 0, step: 0.05, type: "range" },
+      { key: "rotationSpeed", label: "Turn speed", max: 40, min: 0, step: 0.5, type: "range" },
+      { key: "scale", label: "Scale", max: 3, min: 0.25, step: 0.05, type: "range" },
+    ],
+  },
+  {
+    title: "Animation",
+    fields: [
+      { key: "animationSpeed", label: "Playback speed", max: 3, min: 0, step: 0.05, type: "range" },
+      { key: "animationFade", label: "Blend time (s)", max: 1, min: 0, step: 0.01, type: "range" },
+    ],
+  },
+  {
+    title: "Dash",
+    fields: [
+      { key: "dashSpeed", label: "Speed", max: 30, min: 0, step: 0.1, type: "range" },
+      { key: "dashDuration", label: "Duration (s)", max: 2, min: 0.05, step: 0.01, type: "range" },
+      { key: "dashCooldown", label: "Cooldown (ms)", max: 5000, min: 0, step: 50, type: "range" },
+      { key: "dashRotationSpeed", label: "Turn speed", max: 60, min: 0, step: 0.5, type: "range" },
+      { key: "dashFade", label: "Blend time (s)", max: 0.5, min: 0, step: 0.01, type: "range" },
+    ],
+  },
+  {
+    title: "Sword attack",
+    fields: [
+      { key: "attackSpeed", label: "Attack speed (×)", max: 4, min: 0.1, step: 0.05, type: "range" },
+      { key: "attackCooldown", label: "Cooldown (ms)", max: 5000, min: 0, step: 50, type: "range" },
+      { key: "attackRelease", label: "Slash release (s)", max: 1.2, min: 0, step: 0.01, type: "range" },
+      { key: "attackRotationSpeed", label: "Turn speed", max: 60, min: 0, step: 0.5, type: "range" },
+      { key: "attackFade", label: "Blend time (s)", max: 0.5, min: 0, step: 0.01, type: "range" },
+    ],
+  },
+  {
+    title: "Slash",
+    fields: [
+      { key: "slashSpeed", label: "Travel speed", max: 60, min: 0, step: 0.5, type: "range" },
+      { key: "slashLifetime", label: "Lifetime (s)", max: 3, min: 0.05, step: 0.05, type: "range" },
+      { key: "slashRadius", label: "Radius", max: 4, min: 0.1, step: 0.05, type: "range" },
+      { key: "slashHeight", label: "Height", max: 5, min: 0.1, step: 0.05, type: "range" },
+      { key: "slashArc", label: "Arc (°)", max: 360, min: 10, step: 1, type: "range" },
+      { key: "slashGrow", label: "Grow", max: 3, min: 0, step: 0.05, type: "range" },
+      { key: "slashTilt", label: "Tilt (°)", max: 90, min: -90, step: 1, type: "range" },
+      { key: "slashSpawnForward", label: "Spawn forward", max: 4, min: 0, step: 0.05, type: "range" },
+      { key: "slashSpawnHeight", label: "Spawn height", max: 3, min: 0, step: 0.05, type: "range" },
+      { key: "slashColor", label: "Blade color", type: "color" },
+      { key: "slashCoreColor", label: "Core color", type: "color" },
+    ],
+  },
+  {
+    title: "Impact & trail",
+    fields: [
+      { key: "impactCount", label: "Spark count", max: 100, min: 0, step: 1, type: "range" },
+      { key: "impactSpeed", label: "Spark speed", max: 30, min: 0, step: 0.5, type: "range" },
+      { key: "impactSize", label: "Spark size", max: 1, min: 0.01, step: 0.01, type: "range" },
+      { key: "impactLifetime", label: "Spark lifetime (s)", max: 2, min: 0.05, step: 0.05, type: "range" },
+      { key: "trailRate", label: "Trail rate (/s)", max: 300, min: 0, step: 5, type: "range" },
+    ],
+  },
+];
 
 export class UIDebugPanel extends HTMLElement {
+  private cameraMetrics: HTMLDivElement | null = null;
+  private editors: SettingsEditor<CameraSettings | PlayerSettings>[] = [];
   private metrics: HTMLDivElement | null = null;
   private lastBoundary: TerrainBoundaryPoint[] | null = null;
   private lastBoundaryMode: BoundaryDisplayMode | null = null;
+  private playerMetrics: HTMLDivElement | null = null;
   private refreshFrame: number | null = null;
   private unsubscribe: (() => void) | null = null;
 
@@ -19,34 +158,51 @@ export class UIDebugPanel extends HTMLElement {
   connectedCallback(): void {
     this.render();
     this.setupEvents();
-    this.unsubscribe = GameStore.subscribe(() => this.renderBoundaryEditor());
+    this.unsubscribe = GameStore.subscribe(() => {
+      this.renderBoundaryEditor();
+      this.renderCameraOrbitButton();
+    });
     this.scheduleRefresh();
   }
 
   disconnectedCallback(): void {
     if (this.refreshFrame !== null) cancelAnimationFrame(this.refreshFrame);
     this.unsubscribe?.();
+    this.editors.forEach((editor) => editor.dispose());
+    this.editors = [];
   }
 
   private render(): void {
     if (!this.shadowRoot) return;
     this.shadowRoot.innerHTML = `<style>
-      :host{position:fixed;top:14px;right:14px;z-index:45;color:var(--text,#eef3ff);font-family:var(--font-mono,monospace)}*{box-sizing:border-box}.panel{width:min(460px,calc(100vw - 28px));background:oklch(.07 .005 250 / .96);border:1px solid var(--redmagenta,#ff4e9b);box-shadow:0 8px 32px oklch(0 0 0 / .5)}header,.tabs,.actions{display:flex;align-items:center}header{justify-content:space-between;padding:9px 10px;border-bottom:1px solid var(--line,#344);font-size:11px;letter-spacing:.08em;text-transform:uppercase}.live{color:var(--online,#5fffa0)}button{cursor:pointer;border:1px solid var(--line,#344);background:var(--panel-inset,#121821);color:var(--text-dim,#c1ccdc);font:inherit;font-size:10px;padding:6px 8px;text-transform:uppercase}button:hover,button.active{border-color:var(--redmagenta,#ff4e9b);color:var(--text,#fff)}button.active{background:var(--redmagenta,#ff4e9b);color:#1a0711;font-weight:700}.tabs{gap:4px;padding:8px 10px;border-bottom:1px solid var(--line,#344)}.content{padding:10px;max-height:min(60vh,560px);overflow:auto}.tab-panel{display:none}.tab-panel.active{display:block}.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.metric{min-width:0;padding:7px;border:1px solid var(--line,#344);background:var(--panel-inset,#121821)}.metric span{display:block;overflow:hidden;color:var(--text-mute,#8491a5);font-size:9px;text-overflow:ellipsis;white-space:nowrap}.metric strong{display:block;overflow:hidden;margin-top:4px;color:var(--text,#fff);font-size:11px;text-overflow:ellipsis;white-space:nowrap}.hint,.mode{margin:0 0 10px;color:var(--text-mute,#8491a5);font-size:10px;line-height:1.5}.mode{color:var(--text-dim,#c1ccdc)}.actions{flex-wrap:wrap;gap:6px;margin-bottom:10px}.vertices{display:grid;gap:6px}.vertex{display:grid;grid-template-columns:28px 1fr 1fr 1fr auto;gap:5px;align-items:end;padding:6px;border:1px solid var(--line,#344);background:var(--panel-inset,#121821)}.vertex-index{color:var(--text-mute,#8491a5);font-size:10px;padding-bottom:8px}label{color:var(--text-mute,#8491a5);font-size:9px}input{display:block;width:100%;margin-top:3px;padding:6px;border:1px solid var(--line,#344);background:#0d1118;color:var(--text,#fff);font:inherit;font-size:11px}
-    </style><section class="panel"><header><span><span class="live">●</span> Debug / editor mode</span><button id="close">×</button></header><nav class="tabs"><button class="tab active" data-tab="status">Status</button><button class="tab" data-tab="terrain">Terrain boundary</button></nav><div class="content"><section class="tab-panel active" data-panel="status"><div class="actions"><button type="button" id="camera-orbit"></button></div><p class="hint">Enable camera orbit, then hold the mouse wheel and drag on the game view.</p><div class="metrics" id="metrics"></div></section><section class="tab-panel" data-panel="terrain"><p class="hint">In Edit mode, drag an existing vertex to move it. Left-click away from a vertex to insert a point on the closest edge. Every vertex uses terrain Y height.</p><div class="actions"><button type="button" id="view-boundary">View</button><button type="button" id="edit-boundary">Edit</button><button type="button" id="hide-boundary">Hide</button></div><p class="mode" id="mode"></p><div class="vertices" id="vertices"></div></section></div></section>`;
+      :host{position:fixed;top:14px;right:14px;z-index:45;color:var(--text,#eef3ff);font-family:var(--font-mono,monospace)}*{box-sizing:border-box}.panel{width:min(460px,calc(100vw - 28px));background:oklch(.07 .005 250 / .96);border:1px solid var(--redmagenta,#ff4e9b);box-shadow:0 8px 32px oklch(0 0 0 / .5)}header,.tabs,.actions{display:flex;align-items:center}header{justify-content:space-between;padding:9px 10px;border-bottom:1px solid var(--line,#344);font-size:11px;letter-spacing:.08em;text-transform:uppercase}.live{color:var(--online,#5fffa0)}button{cursor:pointer;border:1px solid var(--line,#344);background:var(--panel-inset,#121821);color:var(--text-dim,#c1ccdc);font:inherit;font-size:10px;padding:6px 8px;text-transform:uppercase}button:hover,button.active{border-color:var(--redmagenta,#ff4e9b);color:var(--text,#fff)}button.active{background:var(--redmagenta,#ff4e9b);color:#1a0711;font-weight:700}.tabs{gap:4px;padding:8px 10px;border-bottom:1px solid var(--line,#344)}.content{padding:10px;max-height:min(70vh,640px);overflow:auto}.tab-panel{display:none}.tab-panel.active{display:block}.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.metric{min-width:0;padding:7px;border:1px solid var(--line,#344);background:var(--panel-inset,#121821)}.metric span{display:block;overflow:hidden;color:var(--text-mute,#8491a5);font-size:9px;text-overflow:ellipsis;white-space:nowrap}.metric strong{display:block;overflow:hidden;margin-top:4px;color:var(--text,#fff);font-size:11px;text-overflow:ellipsis;white-space:nowrap}.hint,.mode{margin:0 0 10px;color:var(--text-mute,#8491a5);font-size:10px;line-height:1.5}.mode{color:var(--text-dim,#c1ccdc)}.actions{flex-wrap:wrap;gap:6px;margin-bottom:10px}.vertices{display:grid;gap:6px}.vertex{display:grid;grid-template-columns:28px 1fr 1fr 1fr auto;gap:5px;align-items:end;padding:6px;border:1px solid var(--line,#344);background:var(--panel-inset,#121821)}.vertex-index{color:var(--text-mute,#8491a5);font-size:10px;padding-bottom:8px}label{color:var(--text-mute,#8491a5);font-size:9px}input,select{display:block;width:100%;margin-top:3px;padding:6px;border:1px solid var(--line,#344);background:#0d1118;color:var(--text,#fff);font:inherit;font-size:11px}.settings{margin-top:10px}.group{margin:0 0 10px;padding:6px 8px 8px;border:1px solid var(--line,#344);background:var(--panel-inset,#121821)}legend{padding:0 4px;color:var(--text-dim,#c1ccdc);font-size:10px;letter-spacing:.08em;text-transform:uppercase}.field{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) 64px;gap:8px;align-items:center;margin:4px 0;font-size:10px}.field span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.field input,.field select{margin:0;padding:4px 6px}.field-toggle,.field-color,.field-select{grid-template-columns:minmax(0,1fr) 140px}.field input[type=range]{padding:0;border:0;background:none;accent-color:var(--redmagenta,#ff4e9b)}.field input[type=checkbox]{justify-self:end;width:16px;height:16px;accent-color:var(--redmagenta,#ff4e9b)}.field input[type=color]{height:24px;padding:2px}
+    </style><section class="panel"><header><span><span class="live">●</span> Debug / editor mode</span><button id="close">×</button></header><nav class="tabs"><button class="tab active" data-tab="status">Status</button><button class="tab" data-tab="camera">Camera</button><button class="tab" data-tab="player">Player</button><button class="tab" data-tab="terrain">Terrain boundary</button></nav><div class="content"><section class="tab-panel active" data-panel="status"><div class="metrics" id="metrics"></div></section><section class="tab-panel" data-panel="camera"><div class="actions"><button type="button" id="camera-orbit"></button><button type="button" id="camera-shake">Test shake</button><button type="button" id="camera-copy">Copy JSON</button><button type="button" id="camera-reset">Reset</button></div><p class="hint">With orbit on, hold the mouse wheel and drag on the game view to rotate, scroll to zoom. Changes persist in this browser until reset.</p><div class="metrics" id="camera-metrics"></div></section><section class="tab-panel" data-panel="player"><div class="actions"><button type="button" id="player-respawn">Respawn</button><button type="button" id="player-copy">Copy JSON</button><button type="button" id="player-reset">Reset</button></div><p class="hint">Values apply live to the local player. Changes persist in this browser until reset.</p><div class="metrics" id="player-metrics"></div></section><section class="tab-panel" data-panel="terrain"><p class="hint">In Edit mode, drag an existing vertex to move it. Left-click away from a vertex to insert a point on the closest edge. Every vertex uses terrain Y height.</p><div class="actions"><button type="button" id="view-boundary">View</button><button type="button" id="edit-boundary">Edit</button><button type="button" id="hide-boundary">Hide</button></div><p class="mode" id="mode"></p><div class="vertices" id="vertices"></div></section></div></section>`;
     this.metrics = this.shadowRoot.querySelector("#metrics");
+    this.cameraMetrics = this.shadowRoot.querySelector("#camera-metrics");
+    this.playerMetrics = this.shadowRoot.querySelector("#player-metrics");
+    this.mountEditor("camera", new SettingsEditor(CameraStore, CAMERA_GROUPS));
+    this.mountEditor("player", new SettingsEditor(PlayerStore, PLAYER_GROUPS));
     this.renderMetrics(DebugStore.getState());
     this.renderCameraOrbitButton();
     this.renderBoundaryEditor();
+  }
+
+  private mountEditor(tab: DebugTab, editor: SettingsEditor<CameraSettings> | SettingsEditor<PlayerSettings>): void {
+    this.shadowRoot?.querySelector(`[data-panel="${tab}"]`)?.append(editor.element);
+    this.editors.push(editor as SettingsEditor<CameraSettings | PlayerSettings>);
   }
 
   private setupEvents(): void {
     if (!this.shadowRoot) return;
     this.shadowRoot.addEventListener("focusin", () => handleActiveInput());
     this.shadowRoot.querySelector("#close")?.addEventListener("click", () => setDebugMode(false));
-    this.shadowRoot.querySelector("#camera-orbit")?.addEventListener("click", () => {
-      GameStore.update("debugCameraOrbitEnabled", !GameStore.getState().debugCameraOrbitEnabled);
-      this.renderCameraOrbitButton();
-    });
+    this.shadowRoot.querySelector("#camera-orbit")?.addEventListener("click", () => GameStore.update("debugCameraOrbitEnabled", !GameStore.getState().debugCameraOrbitEnabled));
+    this.shadowRoot.querySelector("#camera-shake")?.addEventListener("click", () => window.dispatchEvent(new Event(CAMERA_SHAKE_EVENT)));
+    this.shadowRoot.querySelector("#camera-copy")?.addEventListener("click", (event) => this.copySettings(CameraStore, event.currentTarget as HTMLButtonElement));
+    this.shadowRoot.querySelector("#camera-reset")?.addEventListener("click", () => CameraStore.reset({ ...DEFAULT_CAMERA_SETTINGS }));
+    this.shadowRoot.querySelector("#player-respawn")?.addEventListener("click", () => window.dispatchEvent(new Event(PLAYER_RESPAWN_EVENT)));
+    this.shadowRoot.querySelector("#player-copy")?.addEventListener("click", (event) => this.copySettings(PlayerStore, event.currentTarget as HTMLButtonElement));
+    this.shadowRoot.querySelector("#player-reset")?.addEventListener("click", () => PlayerStore.reset({ ...DEFAULT_PLAYER_SETTINGS }));
     this.shadowRoot.querySelectorAll<HTMLButtonElement>(".tab").forEach((tab) => tab.addEventListener("click", () => this.setTab(tab.dataset.tab as DebugTab)));
     this.shadowRoot.querySelector("#view-boundary")?.addEventListener("click", () => this.setBoundaryMode("view"));
     this.shadowRoot.querySelector("#edit-boundary")?.addEventListener("click", () => this.setBoundaryMode("edit"));
@@ -58,11 +214,21 @@ export class UIDebugPanel extends HTMLElement {
     this.shadowRoot?.querySelectorAll<HTMLElement>(".tab-panel").forEach((item) => item.classList.toggle("active", item.dataset.panel === tab));
   }
 
+  private async copySettings<T extends object>(store: StoreManager<T>, button: HTMLButtonElement): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(store.getState(), null, 2));
+      button.textContent = "Copied";
+    } catch {
+      button.textContent = "Copy failed";
+    }
+    setTimeout(() => (button.textContent = "Copy JSON"), 1200);
+  }
+
   private renderCameraOrbitButton(): void {
     const button = this.shadowRoot?.querySelector<HTMLButtonElement>("#camera-orbit");
     if (!button) return;
     const enabled = GameStore.getState().debugCameraOrbitEnabled;
-    button.textContent = `Camera orbit: ${enabled ? "on" : "off"}`;
+    button.textContent = `Orbit: ${enabled ? "on" : "off"}`;
     button.classList.toggle("active", enabled);
   }
 
@@ -100,14 +266,44 @@ export class UIDebugPanel extends HTMLElement {
 
   private scheduleRefresh(): void {
     let lastUpdate = 0;
-    const refresh = (now: number) => { if (now - lastUpdate >= 120) { this.renderMetrics(DebugStore.getState()); lastUpdate = now; } this.refreshFrame = requestAnimationFrame(refresh); };
+    const refresh = (now: number) => {
+      if (now - lastUpdate >= 120) {
+        const snapshot = DebugStore.getState();
+        this.renderMetrics(snapshot);
+        this.renderCameraMetrics();
+        this.renderPlayerMetrics(snapshot);
+        lastUpdate = now;
+      }
+      this.refreshFrame = requestAnimationFrame(refresh);
+    };
     this.refreshFrame = requestAnimationFrame(refresh);
   }
 
+  private renderMetricList(container: HTMLDivElement | null, data: Array<[string, string]>): void {
+    if (!container?.closest(".tab-panel")?.classList.contains("active")) return;
+    container.replaceChildren(...data.map(([label, value]) => { const item = document.createElement("div"); item.className = "metric"; item.innerHTML = `<span>${label}</span><strong>${value}</strong>`; return item; }));
+  }
+
   private renderMetrics(snapshot: DebugState): void {
-    if (!this.metrics) return;
     const player = snapshot.player;
-    const data: Array<[string, string]> = [["Frame", snapshot.frame.toLocaleString()], ["Draw calls", String(snapshot.render.calls)], ["Triangles", snapshot.render.triangles.toLocaleString()], ["Geometries", String(snapshot.render.geometries)], ["Textures", String(snapshot.render.textures)], ["Mode", snapshot.world.gameMode], ["Action", snapshot.world.action], ["Players", String(snapshot.world.players)], ["Input", snapshot.world.inputFocused ? "focused" : "game"], ["Animation", player?.animation ?? "unavailable"], ["Position", player ? player.position.map((value) => value.toFixed(2)).join(", ") : "unavailable"], ["Moving", player?.moving ? "yes" : "no"], ["Running", player?.running ? "yes" : "no"], ["Dashing", player?.dashing ? "yes" : "no"], ["Attacking", player?.attacking ? "yes" : "no"], ["Slashes", String(snapshot.activity.slashes)], ["Emitters", String(snapshot.activity.emitters)], ["Particles", String(snapshot.activity.particles)]];
-    this.metrics.replaceChildren(...data.map(([label, value]) => { const item = document.createElement("div"); item.className = "metric"; item.innerHTML = `<span>${label}</span><strong>${value}</strong>`; return item; }));
+    this.renderMetricList(this.metrics, [["Frame", snapshot.frame.toLocaleString()], ["Draw calls", String(snapshot.render.calls)], ["Triangles", snapshot.render.triangles.toLocaleString()], ["Geometries", String(snapshot.render.geometries)], ["Textures", String(snapshot.render.textures)], ["Mode", snapshot.world.gameMode], ["Action", snapshot.world.action], ["Players", String(snapshot.world.players)], ["Input", snapshot.world.inputFocused ? "focused" : "game"], ["Animation", player?.animation ?? "unavailable"], ["Position", player ? player.position.map((value) => value.toFixed(2)).join(", ") : "unavailable"], ["Moving", player?.moving ? "yes" : "no"], ["Running", player?.running ? "yes" : "no"], ["Dashing", player?.dashing ? "yes" : "no"], ["Attacking", player?.attacking ? "yes" : "no"], ["Slashes", String(snapshot.activity.slashes)], ["Emitters", String(snapshot.activity.emitters)], ["Particles", String(snapshot.activity.particles)]]);
+  }
+
+  private renderCameraMetrics(): void {
+    const camera = GameStore.getState().camera;
+    if (!camera) return;
+    const rotation = [camera.rotation.x, camera.rotation.y, camera.rotation.z].map((value) => THREE.MathUtils.radToDeg(value).toFixed(1)).join(", ");
+    const player = DebugStore.getState().player;
+    const distance = player ? camera.position.distanceTo(new THREE.Vector3(...player.position)).toFixed(2) : "unavailable";
+    this.renderMetricList(this.cameraMetrics, [["Position", camera.position.toArray().map((value) => value.toFixed(2)).join(", ")], ["Rotation (°)", rotation], ["To player", distance], ["Aspect", camera.aspect.toFixed(3)], ["Effective FOV", `${camera.getEffectiveFOV().toFixed(1)}°`], ["Clip", `${camera.near} – ${camera.far}`]]);
+  }
+
+  private renderPlayerMetrics(snapshot: DebugState): void {
+    const player = snapshot.player;
+    const { lastDashTime, lastSwordAttackTime } = GameStore.getState();
+    const { attackCooldown, dashCooldown, runSpeed, walkSpeed } = PlayerStore.getState();
+    const cooldown = (last: number, duration: number) => { const remaining = last + duration - Date.now(); return remaining > 0 ? `${(remaining / 1000).toFixed(2)}s` : "ready"; };
+    const state = !player ? "unavailable" : player.dashing ? "dashing" : player.attacking ? "attacking" : player.moving ? (player.running ? "running" : "walking") : "idle";
+    this.renderMetricList(this.playerMetrics, [["Position", player ? player.position.map((value) => value.toFixed(2)).join(", ") : "unavailable"], ["State", state], ["Animation", player?.animation ?? "unavailable"], ["Speed", (player?.running ? runSpeed : walkSpeed).toFixed(2)], ["Dash", cooldown(lastDashTime, dashCooldown)], ["Attack", cooldown(lastSwordAttackTime, attackCooldown)]]);
   }
 }

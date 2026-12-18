@@ -4,21 +4,8 @@ import { SwordSlash } from "@objects/sword-slash";
 import { ParticleManager } from "@managers/particle-manager";
 import { ParticleStyle } from "@shared/enums";
 import { calculatePlayerRotationY } from "@shared/utils";
-
-import {
-  PLAYER_ATTACK_RELEASE,
-  PLAYER_ATTACK_ROTATION_SPEED,
-  SLASH_IMPACT_COLORS,
-  SLASH_IMPACT_COUNT,
-  SLASH_IMPACT_LIFETIME,
-  SLASH_IMPACT_SIZE,
-  SLASH_IMPACT_SPEED,
-  SLASH_LIFETIME,
-  SLASH_SPAWN_FORWARD,
-  SLASH_SPAWN_HEIGHT,
-  SLASH_TRAIL_COLORS,
-  SLASH_TRAIL_RATE,
-} from "@shared/constants";
+import { PlayerStore } from "@shared/stores";
+import { SLASH_IMPACT_COLORS, SLASH_TRAIL_COLORS } from "@shared/constants";
 
 export class AbilityManager {
   private slashes: SwordSlash[];
@@ -46,7 +33,9 @@ export class AbilityManager {
   private handlePlayerSwordAttack(player: Player, delta: number): void {
     if (!player.isAttacking || !player.attackDirection) return;
 
-    player.attackTimer -= delta;
+    const { attackRelease, attackRotationSpeed, attackSpeed } = PlayerStore.getState();
+
+    player.attackTimer -= delta * attackSpeed;
 
     if (player.attackTimer <= 0) {
       player.isAttacking = false;
@@ -59,11 +48,11 @@ export class AbilityManager {
     player.mesh.rotation.y = calculatePlayerRotationY(
       player.mesh.rotation.y,
       player.attackDirection,
-      PLAYER_ATTACK_ROTATION_SPEED,
+      attackRotationSpeed,
       delta,
     );
 
-    if (player.slashPending && player.attackTimer <= player.attackDuration - PLAYER_ATTACK_RELEASE) {
+    if (player.slashPending && player.attackTimer <= player.attackDuration - attackRelease) {
       player.slashPending = false;
       this.spawnSlash(player);
     }
@@ -72,7 +61,8 @@ export class AbilityManager {
   private spawnSlash(player: Player): void {
     if (!player.attackDirection) return;
 
-    const origin = player.getSlashOrigin(SLASH_SPAWN_FORWARD, SLASH_SPAWN_HEIGHT);
+    const settings = PlayerStore.getState();
+    const origin = player.getSlashOrigin(settings.slashSpawnForward, player.mesh.position.y + settings.slashSpawnHeight);
     const slash = new SwordSlash(player.id, origin, player.attackDirection);
 
     this.slashes.push(slash);
@@ -80,13 +70,13 @@ export class AbilityManager {
 
     this.particles.emit({
       color: SLASH_IMPACT_COLORS,
-      count: SLASH_IMPACT_COUNT,
+      count: settings.impactCount,
       direction: player.attackDirection,
       gravity: -3,
-      lifetime: SLASH_IMPACT_LIFETIME,
+      lifetime: settings.impactLifetime,
       origin,
-      size: SLASH_IMPACT_SIZE,
-      speed: SLASH_IMPACT_SPEED,
+      size: settings.impactSize,
+      speed: settings.impactSpeed,
       spread: Math.PI / 3,
       style: ParticleStyle.Spark,
     });
@@ -106,8 +96,8 @@ export class AbilityManager {
         style: ParticleStyle.Glow,
         upwardBias: 0,
       },
-      duration: SLASH_LIFETIME,
-      rate: SLASH_TRAIL_RATE,
+      duration: settings.slashLifetime,
+      rate: settings.trailRate,
     });
   }
 
