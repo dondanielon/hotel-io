@@ -32,6 +32,34 @@ export const INPUT_POINTER_DURATION = 1;
 export const INPUT_POINTER_OFFSET = 0.05;
 export const INPUT_POINTER_RADIUS = 0.075;
 export const INPUT_POINTER_SEGMENTS = 15;
+export const ISLAND_BEACH_WIDTH = 4.5;
+export const ISLAND_BOUNDARY_HEIGHT = 0.15;
+export const ISLAND_BOUNDARY_INSET = 0.2;
+export const ISLAND_BOUNDARY_POINTS = 120;
+export const ISLAND_CHUNKS = 6;
+export const ISLAND_COLORS = {
+  grassDark: 0x4f8f33,
+  grassLight: 0x86b844,
+  grassWarm: 0xa9b850,
+  moss: 0x6f9a3a,
+  rockDark: 0x77706a,
+  rockLight: 0xb4aca0,
+  sand: 0xecdcb0,
+  sandDeep: 0xc9b98c,
+  sandWet: 0xd2c08f,
+};
+export const ISLAND_GRASS_DENSITY = 16;
+export const ISLAND_GRASS_HEIGHT_MAX = 0.55;
+export const ISLAND_GRASS_HEIGHT_MIN = 0.25;
+export const ISLAND_GRASS_WIND_STRENGTH = 0.14;
+export const ISLAND_HILL_HEIGHT = 2.2;
+export const ISLAND_RADIUS_X = 20;
+export const ISLAND_RADIUS_Z = 16;
+export const ISLAND_SEA_DEPTH = 8;
+export const ISLAND_SEA_SHELF = 20;
+export const ISLAND_SEED = 1337;
+export const ISLAND_SEGMENTS = 180;
+export const ISLAND_SIZE = 90;
 export const LIGHT_AMBIENT_COLOR = 0xfff1e0;
 export const LIGHT_AMBIENT_INTENSITY = 0.3;
 export const LIGHT_HEMISPHERE_GROUND_COLOR = 0xc9a87c;
@@ -42,10 +70,25 @@ export const LIGHT_SUN_DIRECTION = new THREE.Vector3(-0.6, 1, 0.45).normalize();
 export const LIGHT_SUN_DISTANCE = 120;
 export const LIGHT_SUN_INTENSITY = 2.6;
 export const TERRAIN_RAY_DISTANCE = 1000;
-export const SCENE_BACKGROUND_COLOR = 0x87ceeb;
-export const SCENE_FOG_COLOR = 0x9fc9e8;
-export const SCENE_FOG_FAR = 500;
-export const SCENE_FOG_NEAR = 180;
+export const OCEAN_DEEP_COLOR = 0x1d5d96;
+export const OCEAN_FOAM_COLOR = 0xffffff;
+export const OCEAN_FOAM_DEPTH = 0.3;
+export const OCEAN_MID_COLOR = 0x2496b8;
+export const OCEAN_RADIUS = 700;
+export const OCEAN_RADIAL_SEGMENTS = 256;
+export const OCEAN_SHALLOW_COLOR = 0x3fd3c6;
+export const OCEAN_SHALLOW_OPACITY = 0.6;
+export const OCEAN_SPECULAR_POWER = 180;
+export const OCEAN_WAVES = [
+  { amplitude: 0.12, direction: [1, 0.4] as [number, number], speed: 1.2, wavelength: 14 },
+  { amplitude: 0.06, direction: [-0.45, 1] as [number, number], speed: 1, wavelength: 9.3 },
+  { amplitude: 0.035, direction: [0.7, -1] as [number, number], speed: 0.9, wavelength: 5.7 },
+  { amplitude: 0.018, direction: [-1, -0.35] as [number, number], speed: 0.8, wavelength: 3.1 },
+];
+export const SCENE_BACKGROUND_COLOR = 0xcfe6f2;
+export const SCENE_FOG_COLOR = 0xcfe6f2;
+export const SCENE_FOG_FAR = 650;
+export const SCENE_FOG_NEAR = 140;
 export const SHADOW_AREA_RADIUS = 80;
 export const SHADOW_BIAS = -0.0005;
 export const SHADOW_CAMERA_FAR = 300;
@@ -115,9 +158,9 @@ export const PLAYER_DASH_ROTATION_SPEED = 20;
 export const PLAYER_DASH_SPEED = 6;
 export const PLAYER_ROTATION_SPEED = 10;
 export const PLAYER_RUN_SPEED = 2;
-export const PLAYER_SANDBOX_INITIAL_POSITION_X = 0;
+export const PLAYER_SANDBOX_INITIAL_POSITION_X = 3;
 export const PLAYER_SANDBOX_INITIAL_POSITION_Y = 0;
-export const PLAYER_SANDBOX_INITIAL_POSITION_Z = 0;
+export const PLAYER_SANDBOX_INITIAL_POSITION_Z = 12;
 export const PLAYER_SPEED = 0.8;
 export const SLASH_ARC = Math.PI * 0.72;
 export const SLASH_COLOR = 0xbfe9ff;
@@ -141,6 +184,10 @@ export const SLASH_IMPACT_SIZE = 0.16;
 export const SLASH_IMPACT_SPEED = 7;
 export const SLASH_TRAIL_COLORS = [0xdff3ff, 0x8fd8ff];
 export const SLASH_TRAIL_RATE = 90;
+export const SKY_HORIZON_COLOR = 0xcfe6f2;
+export const SKY_RADIUS = 800;
+export const SKY_SUN_GLOW_COLOR = 0xfff3d6;
+export const SKY_ZENITH_COLOR = 0x4f97d8;
 export const SETTING_SANDBOX_MAIN_CANVAS_ID = "sandbox-main";
 export const TERRAIN_DEFAULT_SANDBOX_SHAPE_POINTS = [
   new THREE.Vector2(0, 0),
