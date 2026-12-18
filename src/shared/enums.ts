@@ -26,6 +26,8 @@ export enum GameAnimationAction {
   SwordAttack = "sword-attack",
   Idle = "idle",
   Crouch = "crouch",
+  InwardSlashAngle = "inward-slash-angle",
+  OutwardSlash = "outward-slash",
 }
 
 export enum ParticleShape {

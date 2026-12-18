@@ -113,12 +113,42 @@ const PLAYER_GROUPS: SettingsGroup<PlayerSettings>[] = [
     ],
   },
   {
-    title: "Quick slashes (E)",
+    title: "Saber combo (E)",
     fields: [
-      { key: "quickSpeed", label: "Attack speed (×)", max: 6, min: 0.1, step: 0.05, type: "range" },
-      { key: "quickCooldown", label: "Cooldown (ms)", max: 2000, min: 0, step: 10, type: "range" },
-      { key: "quickRelease", label: "Slash release (s)", max: 1.2, min: 0, step: 0.01, type: "range" },
-      { key: "quickSlashScale", label: "Slash size (×)", max: 2, min: 0.1, step: 0.05, type: "range" },
+      { key: "comboSpeed", label: "Combo speed (×)", max: 4, min: 0.1, step: 0.05, type: "range" },
+      { key: "comboSpeed1", label: "Hit 1 speed (×)", max: 8, min: 0.1, step: 0.05, type: "range" },
+      { key: "comboSpeed2", label: "Hit 2 speed (×)", max: 8, min: 0.1, step: 0.05, type: "range" },
+      { key: "comboSpeed3", label: "Hit 3 speed (×)", max: 8, min: 0.1, step: 0.05, type: "range" },
+      { key: "comboCooldown", label: "Cooldown after last (ms)", max: 3000, min: 0, step: 10, type: "range" },
+      { key: "comboTilt1", label: "Hit 1 slash tilt (°)", max: 90, min: -90, step: 1, type: "range" },
+      { key: "comboRelease1", label: "Hit 1 slash release (s)", max: 2.4, min: 0, step: 0.01, type: "range" },
+      { key: "comboTilt2", label: "Hit 2 slash tilt (°)", max: 90, min: -90, step: 1, type: "range" },
+      { key: "comboRelease2", label: "Hit 2 slash release (s)", max: 1.4, min: 0, step: 0.01, type: "range" },
+      { key: "comboTilt3", label: "Hit 3 slash tilt (°)", max: 90, min: -90, step: 1, type: "range" },
+      { key: "comboRelease3", label: "Hit 3 slash release (s)", max: 1.2, min: 0, step: 0.01, type: "range" },
+      { key: "comboSlashSpeed", label: "Slash travel speed", max: 20, min: 0, step: 0.1, type: "range" },
+      { key: "comboSlashLifetime", label: "Slash lifetime (s)", max: 1.5, min: 0.05, step: 0.01, type: "range" },
+      { key: "trailLifetime", label: "Saber trail length (s)", max: 0.6, min: 0.02, step: 0.01, type: "range" },
+    ],
+  },
+  {
+    title: "Beam saber",
+    fields: [
+      { key: "saberColor", label: "Beam color", type: "color" },
+      { key: "saberLength", label: "Beam length", max: 1.5, min: 0.1, step: 0.01, type: "range" },
+      { key: "saberBaseWidth", label: "Base width (×)", max: 4, min: 0.1, step: 0.05, type: "range" },
+      { key: "saberTipWidth", label: "Tip width (×)", max: 4, min: 0, step: 0.05, type: "range" },
+      { key: "saberTipLength", label: "Tip point length", max: 0.5, min: 0, step: 0.005, type: "range" },
+      { key: "saberCoreWidth", label: "Core width (×)", max: 4, min: 0.1, step: 0.05, type: "range" },
+      { key: "saberGlow", label: "Glow width (×)", max: 4, min: 0.2, step: 0.05, type: "range" },
+      { key: "saberGlowIntensity", label: "Glow intensity (×)", max: 3, min: 0, step: 0.05, type: "range" },
+      { key: "saberHiltScale", label: "Hilt size (×)", max: 3, min: 0.3, step: 0.05, type: "range" },
+      { key: "gripOffsetX", label: "Grip offset X", max: 0.15, min: -0.15, step: 0.001, type: "range" },
+      { key: "gripOffsetY", label: "Grip offset Y", max: 0.15, min: -0.15, step: 0.001, type: "range" },
+      { key: "gripOffsetZ", label: "Grip offset Z", max: 0.15, min: -0.15, step: 0.001, type: "range" },
+      { key: "gripRotationX", label: "Grip rotation X (°)", max: 180, min: -180, step: 1, type: "range" },
+      { key: "gripRotationY", label: "Grip rotation Y (°)", max: 180, min: -180, step: 1, type: "range" },
+      { key: "gripRotationZ", label: "Grip rotation Z (°)", max: 180, min: -180, step: 1, type: "range" },
     ],
   },
   {
@@ -185,7 +215,7 @@ export class UIDebugPanel extends HTMLElement {
     if (!this.shadowRoot) return;
     this.shadowRoot.innerHTML = `<style>
       :host{position:fixed;top:14px;right:14px;z-index:45;color:var(--text,#eef3ff);font-family:var(--font-mono,monospace)}*{box-sizing:border-box}.panel{width:min(460px,calc(100vw - 28px));background:oklch(.07 .005 250 / .96);border:1px solid var(--redmagenta,#ff4e9b);box-shadow:0 8px 32px oklch(0 0 0 / .5)}header,.tabs,.actions{display:flex;align-items:center}header{justify-content:space-between;padding:9px 10px;border-bottom:1px solid var(--line,#344);font-size:11px;letter-spacing:.08em;text-transform:uppercase}.live{color:var(--online,#5fffa0)}button{cursor:pointer;border:1px solid var(--line,#344);background:var(--panel-inset,#121821);color:var(--text-dim,#c1ccdc);font:inherit;font-size:10px;padding:6px 8px;text-transform:uppercase}button:hover,button.active{border-color:var(--redmagenta,#ff4e9b);color:var(--text,#fff)}button.active{background:var(--redmagenta,#ff4e9b);color:#1a0711;font-weight:700}.tabs{gap:4px;padding:8px 10px;border-bottom:1px solid var(--line,#344)}.content{padding:10px;max-height:min(70vh,640px);overflow:auto}.tab-panel{display:none}.tab-panel.active{display:block}.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.metric{min-width:0;padding:7px;border:1px solid var(--line,#344);background:var(--panel-inset,#121821)}.metric span{display:block;overflow:hidden;color:var(--text-mute,#8491a5);font-size:9px;text-overflow:ellipsis;white-space:nowrap}.metric strong{display:block;overflow:hidden;margin-top:4px;color:var(--text,#fff);font-size:11px;text-overflow:ellipsis;white-space:nowrap}.hint,.mode{margin:0 0 10px;color:var(--text-mute,#8491a5);font-size:10px;line-height:1.5}.mode{color:var(--text-dim,#c1ccdc)}.actions{flex-wrap:wrap;gap:6px;margin-bottom:10px}.vertices{display:grid;gap:6px}.vertex{display:grid;grid-template-columns:28px 1fr 1fr 1fr auto;gap:5px;align-items:end;padding:6px;border:1px solid var(--line,#344);background:var(--panel-inset,#121821)}.vertex-index{color:var(--text-mute,#8491a5);font-size:10px;padding-bottom:8px}label{color:var(--text-mute,#8491a5);font-size:9px}input,select{display:block;width:100%;margin-top:3px;padding:6px;border:1px solid var(--line,#344);background:#0d1118;color:var(--text,#fff);font:inherit;font-size:11px}.settings{margin-top:10px}.group{margin:0 0 10px;padding:6px 8px 8px;border:1px solid var(--line,#344);background:var(--panel-inset,#121821)}legend{padding:0 4px;color:var(--text-dim,#c1ccdc);font-size:10px;letter-spacing:.08em;text-transform:uppercase}.field{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) 64px;gap:8px;align-items:center;margin:4px 0;font-size:10px}.field span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.field input,.field select{margin:0;padding:4px 6px}.field-toggle,.field-color,.field-select{grid-template-columns:minmax(0,1fr) 140px}.field input[type=range]{padding:0;border:0;background:none;accent-color:var(--redmagenta,#ff4e9b)}.field input[type=checkbox]{justify-self:end;width:16px;height:16px;accent-color:var(--redmagenta,#ff4e9b)}.field input[type=color]{height:24px;padding:2px}
-    </style><section class="panel"><header><span><span class="live">●</span> Debug / editor mode</span><button id="close">×</button></header><nav class="tabs"><button class="tab active" data-tab="status">Status</button><button class="tab" data-tab="camera">Camera</button><button class="tab" data-tab="player">Player</button><button class="tab" data-tab="terrain">Terrain boundary</button></nav><div class="content"><section class="tab-panel active" data-panel="status"><div class="metrics" id="metrics"></div></section><section class="tab-panel" data-panel="camera"><div class="actions"><button type="button" id="camera-orbit"></button><button type="button" id="camera-shake">Test shake</button><button type="button" id="camera-copy">Copy JSON</button><button type="button" id="camera-reset">Reset</button></div><p class="hint">With orbit on, hold the mouse wheel and drag on the game view to rotate, scroll to zoom. Changes persist in this browser until reset.</p><div class="metrics" id="camera-metrics"></div></section><section class="tab-panel" data-panel="player"><div class="actions"><button type="button" id="player-respawn">Respawn</button><button type="button" id="player-copy">Copy JSON</button><button type="button" id="player-reset">Reset</button></div><p class="hint">Q sword attack · W dash · E quick slashes (press repeatedly to chain) · Space walk/run. Values apply live to the local player. Changes persist in this browser until reset.</p><div class="metrics" id="player-metrics"></div></section><section class="tab-panel" data-panel="terrain"><p class="hint">In Edit mode, drag an existing vertex to move it. Left-click away from a vertex to insert a point on the closest edge. Every vertex uses terrain Y height.</p><div class="actions"><button type="button" id="view-boundary">View</button><button type="button" id="edit-boundary">Edit</button><button type="button" id="hide-boundary">Hide</button></div><p class="mode" id="mode"></p><div class="vertices" id="vertices"></div></section></div></section>`;
+    </style><section class="panel"><header><span><span class="live">●</span> Debug / editor mode</span><button id="close">×</button></header><nav class="tabs"><button class="tab active" data-tab="status">Status</button><button class="tab" data-tab="camera">Camera</button><button class="tab" data-tab="player">Player</button><button class="tab" data-tab="terrain">Terrain boundary</button></nav><div class="content"><section class="tab-panel active" data-panel="status"><div class="metrics" id="metrics"></div></section><section class="tab-panel" data-panel="camera"><div class="actions"><button type="button" id="camera-orbit"></button><button type="button" id="camera-shake">Test shake</button><button type="button" id="camera-copy">Copy JSON</button><button type="button" id="camera-reset">Reset</button></div><p class="hint">With orbit on, hold the mouse wheel and drag on the game view to rotate, scroll to zoom. Changes persist in this browser until reset.</p><div class="metrics" id="camera-metrics"></div></section><section class="tab-panel" data-panel="player"><div class="actions"><button type="button" id="player-respawn">Respawn</button><button type="button" id="player-copy">Copy JSON</button><button type="button" id="player-reset">Reset</button></div><p class="hint">Q sword attack · W dash · E saber combo (press again after each slash to chain) · Space walk/run. Values apply live to the local player. Changes persist in this browser until reset.</p><div class="metrics" id="player-metrics"></div></section><section class="tab-panel" data-panel="terrain"><p class="hint">In Edit mode, drag an existing vertex to move it. Left-click away from a vertex to insert a point on the closest edge. Every vertex uses terrain Y height.</p><div class="actions"><button type="button" id="view-boundary">View</button><button type="button" id="edit-boundary">Edit</button><button type="button" id="hide-boundary">Hide</button></div><p class="mode" id="mode"></p><div class="vertices" id="vertices"></div></section></div></section>`;
     this.metrics = this.shadowRoot.querySelector("#metrics");
     this.cameraMetrics = this.shadowRoot.querySelector("#camera-metrics");
     this.playerMetrics = this.shadowRoot.querySelector("#player-metrics");
@@ -310,9 +340,9 @@ export class UIDebugPanel extends HTMLElement {
   private renderPlayerMetrics(snapshot: DebugState): void {
     const player = snapshot.player;
     const { lastDashTime, lastQuickAttackTime, lastSwordAttackTime } = GameStore.getState();
-    const { attackCooldown, dashCooldown, quickCooldown, runSpeed, walkSpeed } = PlayerStore.getState();
+    const { attackCooldown, comboCooldown, dashCooldown, runSpeed, walkSpeed } = PlayerStore.getState();
     const cooldown = (last: number, duration: number) => { const remaining = last + duration - Date.now(); return remaining > 0 ? `${(remaining / 1000).toFixed(2)}s` : "ready"; };
     const state = !player ? "unavailable" : player.dashing ? "dashing" : player.attacking ? "attacking" : player.moving ? (player.running ? "running" : "walking") : "idle";
-    this.renderMetricList(this.playerMetrics, [["Position", player ? player.position.map((value) => value.toFixed(2)).join(", ") : "unavailable"], ["State", state], ["Animation", player?.animation ?? "unavailable"], ["Speed", (player?.running ? runSpeed : walkSpeed).toFixed(2)], ["Dash", cooldown(lastDashTime, dashCooldown)], ["Attack (Q)", cooldown(lastSwordAttackTime, attackCooldown)], ["Quick (E)", cooldown(lastQuickAttackTime, quickCooldown)], ["Combo", String(snapshot.player?.combo ?? 0)]]);
+    this.renderMetricList(this.playerMetrics, [["Position", player ? player.position.map((value) => value.toFixed(2)).join(", ") : "unavailable"], ["State", state], ["Animation", player?.animation ?? "unavailable"], ["Speed", (player?.running ? runSpeed : walkSpeed).toFixed(2)], ["Dash", cooldown(lastDashTime, dashCooldown)], ["Attack (Q)", cooldown(lastSwordAttackTime, attackCooldown)], ["Combo (E)", cooldown(lastQuickAttackTime, comboCooldown)], ["Combo hit", String(snapshot.player?.combo ?? 0)]]);
   }
 }

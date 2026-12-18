@@ -15,7 +15,6 @@ import { ParticleManager } from "./managers/particle-manager";
 import { ToonManager } from "./managers/toon-manager";
 import { WaterManager } from "./managers/water-manager";
 import { IslandManager } from "./managers/island-manager";
-import { WeaponSkin } from "@shared/enums";
 
 import {
   CAMERA_ASPECT_RATIO,
@@ -132,6 +131,7 @@ export class Sandbox {
       for (const player of this.players.values()) {
         player.update(delta);
       }
+      this.abilityManager!.lateUpdate(delta);
       // Render at the end of the loop to ensure all updates are applied before rendering
       this.renderer.render(this.scene, this.camera);
       this.publishDebugState(delta);
@@ -210,7 +210,8 @@ export class Sandbox {
     GameStore.update("wireframeMesh", playerWireframe);
     GameStore.update("mainPlayerId", player.id);
 
-    await player.equipWeapon(WeaponSkin.BasicSword);
+    await player.loadMixamoAnimations();
+    player.equipSaber();
   }
 
   private setupUI(): void {
@@ -257,7 +258,7 @@ export class Sandbox {
         ? {
             animation: this.mainPlayer.getActiveAnimation(),
             attacking: this.mainPlayer.isAttacking,
-            combo: this.mainPlayer.comboIndex,
+            combo: this.mainPlayer.comboStep,
             dashing: this.mainPlayer.isDashing,
             moving: this.mainPlayer.isMoving,
             position: this.mainPlayer.mesh.position.toArray() as [number, number, number],

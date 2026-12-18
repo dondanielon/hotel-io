@@ -2,17 +2,29 @@ import * as THREE from "three/webgpu";
 import { GLTF } from "three/examples/jsm/Addons.js";
 import { GameObject } from "@objects/game-object";
 import { Weapon } from "@objects/weapon";
+import { BeamSaber } from "@objects/beam-saber";
 import { AttackType, GameAnimationAction, WeaponSkin } from "@shared/enums";
 import { findBoneByName } from "@shared/utils";
+import { loadMixamoClip } from "@shared/mixamo";
 import { PlayerStore } from "@shared/stores";
-import { PLAYER_ANIMATION_CLIP_ALIASES, PLAYER_ATTACK_DURATION, WEAPON_HAND_BONE_NAME } from "@shared/constants";
+import {
+  PLAYER_ANIMATION_CLIP_ALIASES,
+  PLAYER_ATTACK_DURATION,
+  PLAYER_ATTACK_TRAIL_WINDOWS,
+  PLAYER_COMBO_HITS,
+  PLAYER_MIXAMO_ANIMATIONS,
+  SABER_RETRACT_DELAY,
+  WEAPON_HAND_BONE_NAME,
+} from "@shared/constants";
 
 export class Player extends GameObject {
+  public attackAnimation: GameAnimationAction;
   public attackDirection: THREE.Vector3 | null;
-  public readonly attackDuration: number;
+  public attackDuration: number;
   public attackTimer: number;
   public attackType: AttackType | null;
-  public comboIndex: number;
+  public comboQueued: boolean;
+  public comboStep: number;
   public dashDirection: THREE.Vector3 | null;
   public dashTimer: number;
   public id: string;
@@ -22,10 +34,13 @@ export class Player extends GameObject {
   public isRunning: boolean;
   public model: GLTF;
   public slashPending: boolean;
+  public saber: BeamSaber | null;
   public targetPosition: THREE.Vector3 | null;
   public weapon: Weapon | null;
 
   private baseScale: number;
+  private queuedDirection = new THREE.Vector3();
+  private saberIdle = 0;
   private wireframe: THREE.Group | null;
   private mixer: THREE.AnimationMixer;
   private actions: Map<string, THREE.AnimationAction>;
@@ -34,10 +49,12 @@ export class Player extends GameObject {
 
   constructor(model: GLTF, mesh: THREE.Group) {
     super();
+    this.attackAnimation = GameAnimationAction.SwordAttack;
     this.attackDirection = null;
     this.attackTimer = 0;
     this.attackType = null;
-    this.comboIndex = 0;
+    this.comboQueued = false;
+    this.comboStep = 0;
     this.baseScale = mesh.scale.x;
     this.currentAction = null;
     this.currentAnimation = null;
@@ -51,6 +68,7 @@ export class Player extends GameObject {
     this.mesh = mesh;
     this.mixer = new THREE.AnimationMixer(mesh);
     this.model = model;
+    this.saber = null;
     this.slashPending = false;
     this.targetPosition = null;
     this.weapon = null;
@@ -83,6 +101,88 @@ export class Player extends GameObject {
     this.mesh.scale.setScalar(this.baseScale * scale);
     this.syncAnimationState();
     this.mixer.update(delta * animationSpeed);
+    this.updateSaber(delta * animationSpeed);
+  }
+
+  public isTrailActive(): boolean {
+    const trailWindows = PLAYER_ATTACK_TRAIL_WINDOWS[this.attackAnimation];
+    if (!this.attackType || !trailWindows) return false;
+    const clipTime = this.attackDuration - this.attackTimer;
+    return trailWindows.some(([start, end]) => clipTime >= start && clipTime <= end);
+  }
+
+  public async loadMixamoAnimations(): Promise<void> {
+    await Promise.all(
+      Object.entries(PLAYER_MIXAMO_ANIMATIONS).map(async ([name, url]) => {
+        const clip = await loadMixamoClip(url, name, this.mesh);
+        this.actions.set(name, this.mixer.clipAction(clip));
+      }),
+    );
+  }
+
+  public get attackSpeed(): number {
+    const settings = PlayerStore.getState();
+    if (this.attackType !== AttackType.QuickSword) return settings.attackSpeed;
+    const hitSpeeds = [settings.comboSpeed1, settings.comboSpeed2, settings.comboSpeed3];
+    return settings.comboSpeed * (hitSpeeds[this.comboStep - 1] ?? 1);
+  }
+
+  public get isComboFinished(): boolean {
+    return this.comboStep >= PLAYER_COMBO_HITS.length;
+  }
+
+  public startCombo(direction: THREE.Vector3): void {
+    this.cancelSwordAttack();
+    this.comboStep = 1;
+    this.beginAttack(direction, AttackType.QuickSword, PLAYER_COMBO_HITS[0]);
+  }
+
+  public queueCombo(direction: THREE.Vector3): void {
+    this.comboQueued = true;
+    this.queuedDirection.copy(direction).setY(0).normalize();
+  }
+
+  public advanceCombo(): void {
+    this.comboStep += 1;
+    this.beginAttack(this.queuedDirection, AttackType.QuickSword, PLAYER_COMBO_HITS[this.comboStep - 1]);
+  }
+
+  public equipSaber(): void {
+    const bone = findBoneByName(this.mesh, WEAPON_HAND_BONE_NAME);
+    if (!bone) return;
+
+    this.saber?.dispose();
+    this.weapon?.detach();
+    this.weapon = null;
+    this.saber = new BeamSaber();
+    this.saber.attachTo(bone);
+  }
+
+  private updateSaber(delta: number): void {
+    if (!this.saber) return;
+
+    this.saberIdle = this.isAttacking ? 0 : this.saberIdle + delta;
+    this.saber.ignited = this.saberIdle < SABER_RETRACT_DELAY;
+    this.saber.update(delta);
+    this.saber.applyGrip();
+  }
+
+  private beginAttack(direction: THREE.Vector3, type: AttackType, animation: GameAnimationAction): void {
+    const action = this.actions.get(animation);
+
+    this.attackAnimation = animation;
+    this.attackDirection = direction.clone().setY(0).normalize();
+    this.attackDuration = action?.getClip().duration ?? PLAYER_ATTACK_DURATION;
+    this.attackTimer = this.attackDuration;
+    this.attackType = type;
+    this.comboQueued = false;
+    this.isAttacking = true;
+    this.isMoving = false;
+    this.slashPending = true;
+    this.targetPosition = null;
+
+    if (action && action === this.currentAction) action.reset().play();
+    action?.setEffectiveTimeScale(this.attackSpeed);
   }
 
   public playAnimation(
@@ -129,35 +229,26 @@ export class Player extends GameObject {
 
     if (!bone) return;
 
-    const weapon = await this.weapon?.load(skin);
+    const weapon = await Weapon.load(skin);
 
+    this.saber?.dispose();
+    this.saber = null;
     this.weapon?.detach();
-    weapon?.attachTo(bone);
-    this.weapon = weapon ?? null;
+    weapon.attachTo(bone);
+    this.weapon = weapon;
   }
 
-  public startSwordAttack(direction: THREE.Vector3, type: AttackType = AttackType.Sword): void {
-    const { attackSpeed, quickSpeed } = PlayerStore.getState();
-    const action = this.actions.get(GameAnimationAction.SwordAttack);
-    const quick = type === AttackType.QuickSword;
-
-    this.attackDirection = direction.clone().setY(0).normalize();
-    this.attackTimer = this.attackDuration;
-    this.attackType = type;
-    this.comboIndex = quick ? this.comboIndex + 1 : 0;
-    if (action === this.currentAction) action?.reset();
-    action?.setEffectiveTimeScale(quick ? quickSpeed : attackSpeed);
-    this.isAttacking = true;
-    this.isMoving = false;
-    this.slashPending = true;
-    this.targetPosition = null;
+  public startSwordAttack(direction: THREE.Vector3): void {
+    this.cancelSwordAttack();
+    this.beginAttack(direction, AttackType.Sword, GameAnimationAction.SwordAttack);
   }
 
   public cancelSwordAttack(): void {
     this.attackDirection = null;
     this.attackTimer = 0;
     this.attackType = null;
-    this.comboIndex = 0;
+    this.comboQueued = false;
+    this.comboStep = 0;
     this.isAttacking = false;
     this.slashPending = false;
   }
@@ -177,7 +268,7 @@ export class Player extends GameObject {
     }
 
     if (this.isAttacking) {
-      this.playAnimation(GameAnimationAction.SwordAttack, attackFade, THREE.LoopOnce);
+      this.playAnimation(this.attackAnimation, attackFade, THREE.LoopOnce);
       return;
     }
 

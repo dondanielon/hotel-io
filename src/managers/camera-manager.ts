@@ -55,7 +55,7 @@ export class CameraManager {
     window.addEventListener("mousemove", this.handleMouseMove.bind(this));
     window.addEventListener("mouseup", this.handleMouseUp.bind(this));
     window.addEventListener("wheel", this.handleWheel.bind(this), { passive: true });
-    window.addEventListener(CAMERA_SHAKE_EVENT, () => this.shake(1));
+    window.addEventListener(CAMERA_SHAKE_EVENT, (event) => this.shake(event instanceof CustomEvent && typeof event.detail === "number" ? event.detail : 1));
   }
 
   public shake(intensity: number): void {

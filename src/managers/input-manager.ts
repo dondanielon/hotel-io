@@ -279,10 +279,10 @@ export class InputManager {
 
   private swordAttackCooldownActive(type: AttackType): boolean {
     const { lastQuickAttackTime, lastSwordAttackTime } = GameStore.getState();
-    const { attackCooldown, quickCooldown } = PlayerStore.getState();
+    const { attackCooldown, comboCooldown } = PlayerStore.getState();
 
     return type === AttackType.QuickSword
-      ? lastQuickAttackTime > Date.now() - quickCooldown
+      ? lastQuickAttackTime > Date.now() - comboCooldown
       : lastSwordAttackTime > Date.now() - attackCooldown;
   }
 
@@ -307,18 +307,25 @@ export class InputManager {
 
   private tryStartSwordAttack(target: THREE.Vector3, type: AttackType): boolean {
     const player = this.mainPlayer;
-    const chaining = type === AttackType.QuickSword && player.attackType === AttackType.QuickSword && !player.slashPending;
-
-    if (player.isAttacking && !chaining) return false;
-    if (this.swordAttackCooldownActive(type)) return false;
-
     const attackDirection = new THREE.Vector3()
-      .subVectors(target, this.mainPlayer.getPosition())
+      .subVectors(target, player.getPosition())
       .setY(0)
       .normalize();
 
-    this.mainPlayer.startSwordAttack(attackDirection, type);
-    GameStore.update(type === AttackType.QuickSword ? "lastQuickAttackTime" : "lastSwordAttackTime", Date.now());
+    if (type === AttackType.QuickSword && player.attackType === AttackType.QuickSword) {
+      player.queueCombo(attackDirection);
+      return true;
+    }
+
+    if (player.isAttacking || this.swordAttackCooldownActive(type)) return false;
+
+    if (type === AttackType.QuickSword) {
+      player.startCombo(attackDirection);
+      return true;
+    }
+
+    player.startSwordAttack(attackDirection);
+    GameStore.update("lastSwordAttackTime", Date.now());
 
     return true;
   }

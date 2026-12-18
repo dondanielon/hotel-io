@@ -1,14 +1,20 @@
 import * as THREE from "three/webgpu";
 import { Player } from "@objects/player";
+import { SaberTrail } from "@objects/saber-trail";
 import { SwordSlash } from "@objects/sword-slash";
 import { ParticleManager } from "@managers/particle-manager";
 import { AttackType, ParticleStyle } from "@shared/enums";
 import { calculatePlayerRotationY } from "@shared/utils";
-import { PlayerStore } from "@shared/stores";
+import { GameStore, PlayerStore } from "@shared/stores";
 import { SLASH_IMPACT_COLORS, SLASH_TRAIL_COLORS } from "@shared/constants";
 
 export class AbilityManager {
+  private base = new THREE.Vector3();
+  private lastTips = new Map<string, THREE.Vector3>();
   private slashes: SwordSlash[];
+  private tip = new THREE.Vector3();
+  private trails = new Map<string, SaberTrail>();
+  private velocity = new THREE.Vector3();
 
   constructor(
     private scene: THREE.Scene,
@@ -26,19 +32,76 @@ export class AbilityManager {
     this.handleSlashes(delta);
   }
 
+  public lateUpdate(delta: number): void {
+    const { animationSpeed, saberColor, trailLifetime } = PlayerStore.getState();
+
+    for (const [playerId, player] of this.players) {
+      if (!player.saber) continue;
+
+      const trail = this.getTrail(playerId);
+      const active = player.isTrailActive() && player.saber.getBladeSegment(this.base, this.tip) > 0.5;
+      const lastTip = this.lastTips.get(playerId);
+
+      if (active) {
+        trail.push(this.base, this.tip);
+        if (lastTip) this.emitBladeSparks(lastTip, delta, saberColor);
+        this.lastTips.set(playerId, (lastTip ?? new THREE.Vector3()).copy(this.tip));
+      } else {
+        this.lastTips.delete(playerId);
+      }
+
+      trail.update(delta * animationSpeed, trailLifetime, saberColor);
+    }
+  }
+
   public getActiveSlashCount(): number {
     return this.slashes.length;
+  }
+
+  private getTrail(playerId: string): SaberTrail {
+    let trail = this.trails.get(playerId);
+    if (!trail) {
+      trail = new SaberTrail();
+      this.trails.set(playerId, trail);
+      this.scene.add(trail.mesh);
+    }
+    return trail;
+  }
+
+  private emitBladeSparks(lastTip: THREE.Vector3, delta: number, color: number): void {
+    this.velocity.subVectors(this.tip, lastTip);
+    const speed = this.velocity.length() / Math.max(delta, 1e-4);
+    if (speed < 2 || Math.random() > 0.6) return;
+
+    this.particles.emit({
+      color: [color, 0xffffff],
+      count: 1,
+      direction: this.velocity.normalize(),
+      drag: 3,
+      gravity: -2,
+      lifetime: 0.22,
+      origin: this.tip,
+      size: 0.06,
+      sizeEnd: 0.01,
+      speed: 1.6,
+      spread: Math.PI / 2,
+      style: ParticleStyle.Spark,
+    });
   }
 
   private handlePlayerSwordAttack(player: Player, delta: number): void {
     if (!player.isAttacking || !player.attackDirection) return;
 
-    const { attackRelease, attackRotationSpeed, attackSpeed, quickRelease, quickSpeed } = PlayerStore.getState();
-    const quick = player.attackType === AttackType.QuickSword;
+    const settings = PlayerStore.getState();
+    const { animationSpeed, attackRelease, attackRotationSpeed } = settings;
+    const combo = player.attackType === AttackType.QuickSword;
+    const comboReleases = [settings.comboRelease1, settings.comboRelease2, settings.comboRelease3];
+    const release = combo ? comboReleases[player.comboStep - 1] ?? attackRelease : attackRelease;
 
-    player.attackTimer -= delta * (quick ? quickSpeed : attackSpeed);
+    player.attackTimer -= delta * animationSpeed * player.attackSpeed;
 
     if (player.attackTimer <= 0) {
+      if (combo && player.isComboFinished) GameStore.update("lastQuickAttackTime", Date.now());
       player.cancelSwordAttack();
       return;
     }
@@ -50,28 +113,58 @@ export class AbilityManager {
       delta,
     );
 
-    if (player.slashPending && player.attackTimer <= player.attackDuration - (quick ? quickRelease : attackRelease)) {
+    if (player.slashPending && player.attackTimer <= player.attackDuration - release) {
       player.slashPending = false;
-      this.spawnSlash(player);
+      if (combo) this.spawnComboSlash(player);
+      else this.spawnSlash(player);
     }
+
+    if (combo && player.comboQueued && !player.slashPending && !player.isComboFinished) player.advanceCombo();
+  }
+
+  private spawnComboSlash(player: Player): void {
+    if (!player.attackDirection) return;
+
+    const settings = PlayerStore.getState();
+    const tilts = [settings.comboTilt1, settings.comboTilt2, settings.comboTilt3];
+    const origin = player.getSlashOrigin(settings.slashSpawnForward, player.mesh.position.y + settings.slashSpawnHeight);
+    const slash = new SwordSlash(player.id, origin, player.attackDirection, {
+      color: settings.saberColor,
+      lifetime: settings.comboSlashLifetime,
+      speed: settings.comboSlashSpeed,
+      tilt: tilts[player.comboStep - 1] ?? settings.slashTilt,
+    });
+
+    this.slashes.push(slash);
+    this.scene.add(slash.mesh);
+
+    this.particles.emit({
+      color: [settings.saberColor, 0xffffff],
+      count: Math.round(settings.impactCount * 0.6),
+      direction: player.attackDirection,
+      gravity: -3,
+      lifetime: settings.impactLifetime,
+      origin,
+      size: settings.impactSize * 0.8,
+      speed: settings.impactSpeed * 0.5,
+      spread: Math.PI / 3,
+      style: ParticleStyle.Spark,
+    });
   }
 
   private spawnSlash(player: Player): void {
     if (!player.attackDirection) return;
 
     const settings = PlayerStore.getState();
-    const quick = player.attackType === AttackType.QuickSword;
-    const size = quick ? settings.quickSlashScale : 1;
-    const mirror = quick && player.comboIndex % 2 === 0 ? -1 : 1;
-    const origin = player.getSlashOrigin(settings.slashSpawnForward * size, player.mesh.position.y + settings.slashSpawnHeight);
-    const slash = new SwordSlash(player.id, origin, player.attackDirection, size, mirror);
+    const origin = player.getSlashOrigin(settings.slashSpawnForward, player.mesh.position.y + settings.slashSpawnHeight);
+    const slash = new SwordSlash(player.id, origin, player.attackDirection);
 
     this.slashes.push(slash);
     this.scene.add(slash.mesh);
 
     this.particles.emit({
       color: SLASH_IMPACT_COLORS,
-      count: Math.round(settings.impactCount * size),
+      count: settings.impactCount,
       direction: player.attackDirection,
       gravity: -3,
       lifetime: settings.impactLifetime,

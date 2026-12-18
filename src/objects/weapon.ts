@@ -27,7 +27,7 @@ export class Weapon extends GameObject {
     });
   }
 
-  public async load(skin: WeaponSkin): Promise<Weapon> {
+  public static async load(skin: WeaponSkin): Promise<Weapon> {
     let request = weaponRequests.get(skin);
 
     if (!request) {

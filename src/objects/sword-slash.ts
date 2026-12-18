@@ -4,6 +4,15 @@ import { PlayerStore } from "@shared/stores";
 import { PlayerSettings } from "@shared/types";
 import { SLASH_RADIAL_SEGMENTS } from "@shared/constants";
 
+export type SwordSlashOptions = {
+  color?: number;
+  lifetime?: number;
+  mirror?: number;
+  size?: number;
+  speed?: number;
+  tilt?: number;
+};
+
 export class SwordSlash extends GameObject {
   public direction: THREE.Vector3;
   public elapsed: number;
@@ -12,26 +21,30 @@ export class SwordSlash extends GameObject {
   private blade: THREE.Mesh;
   private core: THREE.Mesh;
   private gradient: THREE.CanvasTexture | null = null;
+  private lifetime: number;
   private settings: PlayerSettings;
   private size: number;
+  private speed: number;
 
-  constructor(ownerId: string, origin: THREE.Vector3, direction: THREE.Vector3, size = 1, mirror = 1) {
+  constructor(ownerId: string, origin: THREE.Vector3, direction: THREE.Vector3, options: SwordSlashOptions = {}) {
     super();
     this.direction = direction.clone().setY(0).normalize();
     this.elapsed = 0;
     this.name = "sword-slash";
     this.ownerId = ownerId;
     this.settings = PlayerStore.getState();
-    this.size = size;
+    this.lifetime = options.lifetime ?? this.settings.slashLifetime;
+    this.size = options.size ?? 1;
+    this.speed = options.speed ?? this.settings.slashSpeed;
 
     const { slashColor, slashCoreColor, slashHeight, slashRadius, slashTilt } = this.settings;
 
-    this.blade = this.createArc(slashRadius, slashHeight, slashColor, 1);
+    this.blade = this.createArc(slashRadius, slashHeight, options.color ?? slashColor, 1);
     this.core = this.createArc(slashRadius * 0.94, slashHeight * 0.52, slashCoreColor, 0.85);
 
     const group = new THREE.Group();
     group.add(this.blade, this.core);
-    group.rotation.z = THREE.MathUtils.degToRad(slashTilt) * mirror;
+    group.rotation.z = THREE.MathUtils.degToRad(options.tilt ?? slashTilt) * (options.mirror ?? 1);
 
     this.mesh = new THREE.Group();
     this.mesh.add(group);
@@ -42,11 +55,11 @@ export class SwordSlash extends GameObject {
   public update(delta: number): void {
     this.elapsed += delta;
 
-    const life = Math.min(this.elapsed / this.settings.slashLifetime, 1);
+    const life = Math.min(this.elapsed / this.lifetime, 1);
     const spread = 1 + this.settings.slashGrow * life;
     const fade = Math.min(life / 0.12, 1) * (1 - Math.pow(life, 2.2));
 
-    this.mesh.position.addScaledVector(this.direction, this.settings.slashSpeed * delta);
+    this.mesh.position.addScaledVector(this.direction, this.speed * delta);
     this.mesh.scale.setScalar(spread * this.size);
 
     (this.blade.material as THREE.MeshBasicMaterial).opacity = fade;
@@ -54,7 +67,7 @@ export class SwordSlash extends GameObject {
   }
 
   public isExpired(): boolean {
-    return this.elapsed >= this.settings.slashLifetime;
+    return this.elapsed >= this.lifetime;
   }
 
   public dispose(): void {

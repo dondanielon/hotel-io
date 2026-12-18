@@ -107,6 +107,22 @@ export const OCEAN_WAVES = [
 ];
 export const RENDER_EXPOSURE = 1;
 export const RENDER_TONE_MAPPING = "neutral";
+export const SABER_BASE_WIDTH = 2;
+export const SABER_BLADE_LENGTH = 0.6;
+export const SABER_COLOR = 0x4feea9;
+export const SABER_CORE_WIDTH = 1;
+export const SABER_FIST_CURL = [1, 1.25, 0.7];
+export const SABER_GLOW = 1.2;
+export const SABER_GLOW_INTENSITY = 2.5;
+export const SABER_GRIP_OFFSET = new THREE.Vector3(0, 0.055, -0.015);
+export const SABER_GRIP_ROTATION = new THREE.Euler(0, 0, Math.PI / 2);
+export const SABER_HILT_SCALE = 1;
+export const SABER_IGNITE_TIME = 0.07;
+export const SABER_RETRACT_DELAY = 0.7;
+export const SABER_TIP_LENGTH = 0;
+export const SABER_TIP_WIDTH = 1;
+export const SABER_TRAIL_LIFETIME = 0.02;
+export const SABER_TRAIL_SAMPLES = 64;
 export const SCENE_BACKGROUND_COLOR = 0xcfe6f2;
 export const SCENE_FOG_COLOR = 0xcfe6f2;
 export const SCENE_FOG_FAR = 650;
@@ -174,25 +190,38 @@ export const PLAYER_ATTACK_DELAY = 1300;
 export const PLAYER_ATTACK_DURATION = 1.167;
 export const PLAYER_ATTACK_RELEASE = 0.65;
 export const PLAYER_ATTACK_ROTATION_SPEED = 18;
-export const PLAYER_ATTACK_SPEED = 1;
+export const PLAYER_ATTACK_SPEED = 1.5;
+export const PLAYER_COMBO_COOLDOWN = 450;
+export const PLAYER_COMBO_HIT_SPEEDS = [5.95, 3, 2];
+export const PLAYER_COMBO_HITS = [GameAnimationAction.InwardSlashAngle, GameAnimationAction.OutwardSlash, GameAnimationAction.SwordAttack];
+export const PLAYER_COMBO_RELEASES = [1.9, 0.8, 0.7];
+export const PLAYER_COMBO_SLASH_LIFETIME = 0.1;
+export const PLAYER_COMBO_SLASH_SPEED = 5.6;
+export const PLAYER_COMBO_SPEED = 1;
+export const PLAYER_COMBO_TILTS = [-10, -45, 23];
+export const PLAYER_ATTACK_TRAIL_WINDOWS: Partial<Record<GameAnimationAction, Array<[number, number]>>> = {
+  [GameAnimationAction.InwardSlashAngle]: [[0.35, 0.85], [1.25, 1.48]],
+  [GameAnimationAction.OutwardSlash]: [[0.45, 0.66]],
+  [GameAnimationAction.SwordAttack]: [[0.45, 0.8]],
+};
 export const PLAYER_DASH_ANIMATION_FADE = 0.05;
-export const PLAYER_DASH_DELAY = 1000;
-export const PLAYER_DASH_DURATION = 0.3;
+export const PLAYER_DASH_DELAY = 600;
+export const PLAYER_DASH_DURATION = 0.25;
 export const PLAYER_DASH_ROTATION_SPEED = 20;
-export const PLAYER_DASH_SPEED = 6;
+export const PLAYER_DASH_SPEED = 10;
 export const PLAYER_ROTATION_SPEED = 10;
-export const PLAYER_QUICK_ATTACK_DELAY = 250;
-export const PLAYER_QUICK_ATTACK_RELEASE = 0.65;
-export const PLAYER_QUICK_ATTACK_SLASH_SCALE = 0.7;
-export const PLAYER_QUICK_ATTACK_SPEED = 2.6;
+export const PLAYER_MIXAMO_ANIMATIONS: Partial<Record<GameAnimationAction, string>> = {
+  [GameAnimationAction.InwardSlashAngle]: "/models/animations/inward-slash-angle.fbx",
+  [GameAnimationAction.OutwardSlash]: "/models/animations/outward-slash.fbx",
+};
 export const PLAYER_RESPAWN_EVENT = "player-respawn";
-export const PLAYER_RUN_SPEED = 2;
+export const PLAYER_RUN_SPEED = 2.5;
 export const PLAYER_SANDBOX_INITIAL_POSITION_X = 3;
 export const PLAYER_SANDBOX_INITIAL_POSITION_Y = 0;
 export const PLAYER_SANDBOX_INITIAL_POSITION_Z = 12;
 export const PLAYER_SCALE = 1;
 export const PLAYER_SETTINGS_STORAGE_KEY = "debug-player-settings";
-export const PLAYER_SPEED = 0.8;
+export const PLAYER_SPEED = 1.1;
 export const SLASH_ARC = Math.PI * 0.72;
 export const SLASH_COLOR = 0xbfe9ff;
 export const SLASH_CORE_COLOR = 0xffffff;
