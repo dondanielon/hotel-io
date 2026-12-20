@@ -110,6 +110,8 @@ export class Sandbox {
     this.waterManager = new WaterManager(this.scene);
     this.islandManager = new IslandManager(this.scene, this.island);
     this.toonManager = new ToonManager(this.scene);
+    this.particleManager.prewarm();
+    this.dashTrailManager.prewarm(this.renderer, this.camera);
     // Use of the Page Visibility API to avoid large time delta values when the app is inactive
     this.timer.connect(document);
 

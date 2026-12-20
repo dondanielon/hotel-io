@@ -85,6 +85,31 @@ export class DashTrailManager {
     }
   }
 
+  public prewarm(renderer: THREE.WebGPURenderer, camera: THREE.Camera): void {
+    const warmed: THREE.Object3D[] = [];
+    const culled: THREE.Object3D[] = [];
+
+    for (const [playerId, player] of this.players) {
+      const trail = this.getTrail(playerId, player);
+      while (trail.ghosts.length < DASH_GHOST_POOL) trail.ghosts.push(this.createGhost(player));
+      warmed.push(...trail.ghosts.map((ghost) => ghost.root), ...trail.feet.map((foot) => foot.flame.mesh));
+    }
+
+    for (const object of warmed) {
+      object.visible = true;
+      object.traverse((child) => {
+        if (!child.frustumCulled) return;
+        child.frustumCulled = false;
+        culled.push(child);
+      });
+    }
+
+    renderer.render(this.scene, camera);
+
+    for (const object of warmed) object.visible = false;
+    for (const child of culled) child.frustumCulled = true;
+  }
+
   private getTrail(playerId: string, player: Player): DashTrail {
     let trail = this.trails.get(playerId);
     if (!trail) {

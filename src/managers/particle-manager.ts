@@ -268,6 +268,13 @@ export class ParticleManager {
     }
   }
 
+  public prewarm(): void {
+    for (const style of Object.values(ParticleStyle)) {
+      this.emit({ count: 1, lifetime: 0.01, lifetimeVariance: 0, opacity: 0, origin: new THREE.Vector3(), style });
+    }
+    this.update(0, 0);
+  }
+
   public emit(burst: ParticleBurst): void {
     const style = burst.style ?? ParticleStyle.Spark;
     const batch = this.getBatch(style);
