@@ -1,55 +1,68 @@
 import * as THREE from "three/webgpu";
 import { Player, SaberSwing } from "@objects/player";
+import { GroundWave } from "@objects/ground-wave";
 import { SaberCrescent } from "@objects/saber-crescent";
+import { SkillshotTelegraph, TelegraphStyle } from "@objects/skillshot-telegraph";
 import { SaberTrail } from "@objects/saber-trail";
-import { GroundSampler, SwordSlash } from "@objects/sword-slash";
 import { ParticleManager } from "@managers/particle-manager";
 import { TerrainManager } from "@managers/terrain-manager";
 import { AttackType, ParticleStyle } from "@shared/enums";
 import { calculatePlayerRotationY } from "@shared/utils";
 import { GameStore, PlayerStore } from "@shared/stores";
-import { SABER_CRESCENT_SAMPLES, SLASH_DUST_LAND_COLORS, SLASH_DUST_WATER_COLORS, SLASH_GROUND_DUST_HEIGHT, SLASH_WATER_LEVEL } from "@shared/constants";
+import {
+  SABER_CRESCENT_SAMPLES,
+  SKILLSHOT_SPAWN_FORWARD,
+  SLASH_DUST_LAND_COLORS,
+  SLASH_DUST_WATER_COLORS,
+  SLASH_WATER_LEVEL,
+} from "@shared/constants";
+
+type ActiveCrescent = { crescent: SaberCrescent; key: string };
+
+type Shot = {
+  direction: THREE.Vector3;
+  finished: boolean;
+  owner: Player;
+  range: number;
+  start: THREE.Vector3;
+  telegraph: SkillshotTelegraph;
+  wave: GroundWave | null;
+};
 
 export class AbilityManager {
-  private activeCrescents = new Map<string, { crescent: SaberCrescent; key: string }>();
+  private activeCrescents = new Map<string, ActiveCrescent>();
   private base = new THREE.Vector3();
-  private crescents: SaberCrescent[] = [];
   private edge = new THREE.Vector3();
-  private ground: GroundSampler;
+  private lastTips = new Map<string, THREE.Vector3>();
+  private shots: Shot[] = [];
   private swing: SaberSwing = {
     roots: Array.from({ length: SABER_CRESCENT_SAMPLES }, () => new THREE.Vector3()),
     tips: Array.from({ length: SABER_CRESCENT_SAMPLES }, () => new THREE.Vector3()),
   };
-  private lastTips = new Map<string, THREE.Vector3>();
-  private slashes: SwordSlash[];
   private tip = new THREE.Vector3();
   private trails = new Map<string, SaberTrail>();
   private velocity = new THREE.Vector3();
   private wakeBudgets = new Map<string, number>();
   private wakeParticle = new THREE.Vector3();
-  private wakeVelocity = new THREE.Vector3();
+  private wakes: SaberCrescent[] = [];
 
   constructor(
     private scene: THREE.Scene,
     private players: Map<string, Player>,
     private particles: ParticleManager,
-    terrain: TerrainManager,
-  ) {
-    this.slashes = [];
-    this.ground = (x, z) => terrain.sampleAt(x, z)?.point.y ?? null;
-  }
+    private terrain: TerrainManager,
+  ) {}
 
   public update(delta: number, _elapsed: number): void {
     for (const [_playerId, player] of this.players) {
       this.handlePlayerSwordAttack(player, delta);
     }
 
-    this.handleSlashes(delta * PlayerStore.getState().animationSpeed);
+    this.handleShots(delta * PlayerStore.getState().animationSpeed);
   }
 
   public lateUpdate(delta: number): void {
-    const settings = PlayerStore.getState();
-    const { animationSpeed, comboWakeLifetime, saberColor, trailLifetime } = settings;
+    const { animationSpeed, comboWakeLifetime, saberColor, trailLifetime } = PlayerStore.getState();
 
     for (const [playerId, player] of this.players) {
       if (!player.saber) continue;
@@ -74,11 +87,15 @@ export class AbilityManager {
       trail.update(delta * animationSpeed, trailLifetime, saberColor);
     }
 
-    this.crescents = this.crescents.filter((crescent) => {
+    this.wakes = this.wakes.filter((crescent) => {
       const alive = crescent.update(delta * animationSpeed, comboWakeLifetime);
       if (!alive) crescent.dispose();
       return alive;
     });
+  }
+
+  public getActiveSlashCount(): number {
+    return this.shots.filter((shot) => shot.wave && !shot.finished).length;
   }
 
   private sweepCrescent(playerId: string, player: Player, windowIndex: number, progress: number, delta: number): void {
@@ -99,42 +116,125 @@ export class AbilityManager {
     }
 
     active.crescent.setProgress(progress);
-    this.emitCrescentParticles(playerId, player, active.crescent, delta);
+    this.emitWakeParticles(playerId, player, active.crescent, delta);
   }
 
   private createCrescent(player: Player, windowIndex: number): SaberCrescent | null {
     const swing = player.sampleSwing(windowIndex, this.swing);
     if (!swing) return null;
 
-    const { comboCrescentWidth, comboWakeExtension, saberColor, slashCoreColor } = PlayerStore.getState();
+    const settings = PlayerStore.getState();
+    const reach = settings.comboWakeExtension;
+    const width = settings.comboCrescentWidth * player.mesh.scale.y;
+    const color = settings.saberColor;
 
     player.mesh.updateWorldMatrix(true, false);
     const tips = swing.tips.map((tip, index) => {
       const root = player.mesh.localToWorld(swing.roots[index].clone());
-      return player.mesh.localToWorld(tip.clone()).sub(root).multiplyScalar(comboWakeExtension).add(root);
+      return player.mesh.localToWorld(tip.clone()).sub(root).multiplyScalar(reach).add(root);
     });
     const start = tips[0];
     const end = tips[tips.length - 1];
     const chord = new THREE.Line3(start, end);
-    const middle = tips.reduce((best, tip) => {
-      const distance = chord.closestPointToPoint(tip, true, this.edge).distanceTo(tip);
-      return distance > best.distance ? { distance, tip } : best;
-    }, { distance: -1, tip: tips[Math.floor(tips.length / 2)] }).tip;
+    const middle = tips.reduce(
+      (best, tip) => {
+        const distance = chord.closestPointToPoint(tip, true, this.edge).distanceTo(tip);
+        return distance > best.distance ? { distance, tip } : best;
+      },
+      { distance: -1, tip: tips[Math.floor(tips.length / 2)] },
+    ).tip;
 
-    return new SaberCrescent(start, middle, end, comboCrescentWidth * player.mesh.scale.y, saberColor, slashCoreColor);
+    return new SaberCrescent(start, middle, end, width, color, settings.slashCoreColor);
   }
 
   private releaseCrescent(playerId: string, player: Player): void {
-    const crescent = this.activeCrescents.get(playerId)?.crescent;
-    if (!crescent) return;
+    const active = this.activeCrescents.get(playerId);
+    if (!active) return;
 
-    const direction = player.attackDirection ?? this.wakeVelocity.set(Math.sin(player.mesh.rotation.y), 0, Math.cos(player.mesh.rotation.y));
-    crescent.release(this.wakeVelocity.copy(direction).multiplyScalar(PlayerStore.getState().comboWakeSpeed));
+    const direction = (player.attackDirection?.clone() ?? new THREE.Vector3(Math.sin(player.mesh.rotation.y), 0, Math.cos(player.mesh.rotation.y))).setY(0).normalize();
+    active.crescent.release(this.velocity.copy(direction).multiplyScalar(PlayerStore.getState().comboWakeSpeed));
     this.activeCrescents.delete(playerId);
-    this.crescents.push(crescent);
+    this.wakes.push(active.crescent);
   }
 
-  private emitCrescentParticles(playerId: string, player: Player, crescent: SaberCrescent, delta: number): void {
+  private groundAt(x: number, z: number, fallback: number): number {
+    return Math.max(this.terrain.sampleAt(x, z)?.point.y ?? fallback, SLASH_WATER_LEVEL);
+  }
+
+  private aimShot(player: Player): Shot {
+    const { slashHitWidth, slashRange } = PlayerStore.getState();
+    const direction = player.attackDirection!.clone().setY(0).normalize();
+    const start = player.mesh.position.clone().addScaledVector(direction, SKILLSHOT_SPAWN_FORWARD * player.mesh.scale.x);
+    const telegraph = new SkillshotTelegraph(start, direction, slashRange, slashHitWidth, (x, z) => this.groundAt(x, z, start.y));
+    const shot: Shot = { direction, finished: false, owner: player, range: slashRange, start, telegraph, wave: null };
+
+    this.scene.add(telegraph.mesh);
+    this.shots.push(shot);
+    return shot;
+  }
+
+  private launchShot(shot: Shot): void {
+    const { slashCoreColor, slashHitWidth, slashWaveHeight, slashWaveLength } = PlayerStore.getState();
+
+    shot.wave = new GroundWave(shot.start, shot.direction, slashHitWidth, slashWaveLength, slashWaveHeight, this.getSlashColor(), slashCoreColor);
+    this.scene.add(shot.wave.mesh);
+    this.emitShotBurst(shot.wave, 1);
+  }
+
+  private handleShots(delta: number): void {
+    const settings = PlayerStore.getState();
+    const style = this.getTelegraphStyle();
+    const ground = (x: number, z: number) => this.groundAt(x, z, 0);
+
+    this.shots = this.shots.filter((shot) => {
+      const { wave } = shot;
+
+      shot.telegraph.setStyle(style);
+      shot.telegraph.mesh.visible = settings.slashTelegraph;
+
+      if (!wave) {
+        const waiting = shot.owner.attackType === AttackType.Sword && shot.owner.slashPending;
+        return shot.telegraph.update(delta, 0, !waiting) || this.disposeShot(shot);
+      }
+
+      if (!shot.finished) {
+        const remaining = shot.range - wave.travelled;
+        const sinking = remaining < settings.slashWaveLength;
+        wave.update(delta, settings.slashSpeed, sinking ? 0 : 1, THREE.MathUtils.clamp(remaining / Math.max(settings.slashWaveLength, 0.01), 0, 1), ground);
+
+        if (wave.travelled >= shot.range) {
+          this.emitShotBurst(wave, 0.8);
+          wave.mesh.removeFromParent();
+          shot.finished = true;
+        } else {
+          this.emitShotParticles(wave, delta);
+        }
+      }
+
+      return shot.telegraph.update(delta, Math.min(wave.travelled / shot.range, 1), shot.finished) || this.disposeShot(shot);
+    });
+  }
+
+  private getTelegraphStyle(): TelegraphStyle {
+    const settings = PlayerStore.getState();
+    return {
+      arrowCount: settings.pathArrowCount,
+      arrowSpeed: settings.pathArrowSpeed,
+      arrows: settings.pathArrows,
+      color: settings.pathUseSlashColor ? this.getSlashColor() : settings.pathColor,
+      edge: settings.pathEdge,
+      fill: settings.pathFill,
+      opacity: settings.pathOpacity,
+    };
+  }
+
+  private disposeShot(shot: Shot): boolean {
+    shot.wave?.dispose();
+    shot.telegraph.dispose();
+    return false;
+  }
+
+  private emitWakeParticles(playerId: string, player: Player, crescent: SaberCrescent, delta: number): void {
     if (!player.attackDirection) return;
 
     const { comboWakeLifetime, comboWakeParticleSize, comboWakeParticles, comboWakeSpeed, saberColor } = PlayerStore.getState();
@@ -162,8 +262,79 @@ export class AbilityManager {
     this.wakeBudgets.set(playerId, budget);
   }
 
-  public getActiveSlashCount(): number {
-    return this.slashes.length;
+  private emitShotBurst(wave: GroundWave, scale: number): void {
+    const { impactCount, impactLifetime, impactSize, impactSpeed, slashCoreColor } = PlayerStore.getState();
+
+    this.particles.emit({
+      color: [this.getSlashColor(), slashCoreColor],
+      count: Math.round(impactCount * scale),
+      direction: wave.direction,
+      gravity: -4,
+      lifetime: impactLifetime,
+      origin: wave.crestPoint(this.edge, 0.5),
+      radius: 0.2,
+      size: impactSize,
+      speed: impactSpeed * scale,
+      spread: Math.PI * 0.6,
+      style: ParticleStyle.Spark,
+      upwardBias: 0.6,
+    });
+  }
+
+  private emitShotParticles(wave: GroundWave, delta: number): void {
+    const { slashCoreColor, slashDust, slashSparks } = PlayerStore.getState();
+    const color = this.getSlashColor();
+    const backward = this.velocity.copy(wave.direction).negate();
+    backward.y = 1.4;
+
+    wave.budget.spray += slashSparks * delta;
+    for (; wave.budget.spray >= 1; wave.budget.spray--) {
+      const glow = Math.random() < 0.45;
+      this.particles.emit({
+        color: [color, slashCoreColor],
+        count: 1,
+        direction: backward,
+        drag: 2,
+        gravity: -5,
+        lifetime: glow ? 0.3 : 0.45,
+        lifetimeVariance: 0.3,
+        origin: wave.crestPoint(this.wakeParticle, 0.1 + Math.random() * 0.8),
+        size: glow ? 0.1 : 0.035,
+        sizeEnd: 0.006,
+        speed: 1.2 + Math.random() * 1.6,
+        spread: 0.6,
+        style: glow ? ParticleStyle.Glow : ParticleStyle.Spark,
+      });
+    }
+
+    wave.groundPoint(this.wakeParticle, 0.5);
+    const water = this.wakeParticle.y <= SLASH_WATER_LEVEL + 0.01;
+    wave.budget.dust += slashDust * delta;
+    for (; wave.budget.dust >= 1; wave.budget.dust--) {
+      wave.groundPoint(this.wakeParticle, Math.random());
+      this.particles.emit({
+        color: water ? SLASH_DUST_WATER_COLORS : SLASH_DUST_LAND_COLORS,
+        count: 1,
+        direction: wave.direction,
+        drag: 3,
+        gravity: water ? -3 : -0.4,
+        lifetime: 0.55,
+        lifetimeVariance: 0.4,
+        opacity: 0.7,
+        origin: this.wakeParticle,
+        size: water ? 0.12 : 0.2,
+        sizeEnd: water ? 0.02 : 0.38,
+        speed: water ? 1.8 : 0.9,
+        spread: Math.PI / 2.5,
+        style: ParticleStyle.Dust,
+        upwardBias: water ? 1.2 : 0.5,
+      });
+    }
+  }
+
+  private getSlashColor(): number {
+    const { saberColor, slashColor, slashUseSaberColor } = PlayerStore.getState();
+    return slashUseSaberColor ? saberColor : slashColor;
   }
 
   private getTrail(playerId: string): SaberTrail {
@@ -201,12 +372,9 @@ export class AbilityManager {
     if (!player.isAttacking || !player.attackDirection) return;
 
     const settings = PlayerStore.getState();
-    const { animationSpeed, attackRelease, attackRotationSpeed } = settings;
     const combo = player.attackType === AttackType.QuickSword;
-    const comboReleases = [settings.comboRelease1, settings.comboRelease2, settings.comboRelease3];
-    const release = combo ? comboReleases[player.comboStep - 1] ?? attackRelease : attackRelease;
 
-    player.attackTimer -= delta * animationSpeed * player.attackSpeed;
+    player.attackTimer -= delta * settings.animationSpeed * player.attackSpeed;
 
     if (player.attackTimer <= 0) {
       if (combo && player.isComboFinished) GameStore.update("lastQuickAttackTime", Date.now());
@@ -214,152 +382,25 @@ export class AbilityManager {
       return;
     }
 
-    player.mesh.rotation.y = calculatePlayerRotationY(
-      player.mesh.rotation.y,
-      player.attackDirection,
-      attackRotationSpeed,
-      delta,
-    );
+    player.mesh.rotation.y = calculatePlayerRotationY(player.mesh.rotation.y, player.attackDirection, settings.attackRotationSpeed, delta);
 
-    if (player.slashPending && player.attackTimer <= player.attackDuration - release) {
-      player.slashPending = false;
-      if (!combo) this.spawnSlash(player);
+    if (!combo) {
+      this.handleShotCast(player, settings.slashLaunch);
+      return;
     }
 
-    if (combo && player.comboQueued && !player.slashPending && !player.isComboFinished) player.advanceCombo();
+    const release = [settings.comboRelease1, settings.comboRelease2, settings.comboRelease3][player.comboStep - 1] ?? settings.comboRelease1;
+    if (player.slashPending && player.attackTimer <= player.attackDuration - release) player.slashPending = false;
+    if (player.comboQueued && !player.slashPending && !player.isComboFinished) player.advanceCombo();
   }
 
-  private spawnSlash(player: Player): void {
-    if (!player.attackDirection) return;
+  private handleShotCast(player: Player, launch: number): void {
+    if (!player.slashPending) return;
 
-    const settings = PlayerStore.getState();
-    const color = this.getSlashColor();
-    const origin = player.getSlashOrigin(settings.slashSpawnForward, player.mesh.position.y + settings.slashSpawnHeight);
-    const slash = new SwordSlash(player.id, origin, player.attackDirection, { color, ground: this.ground });
+    const shot = this.shots.find((candidate) => candidate.owner === player && !candidate.wave) ?? this.aimShot(player);
+    if (player.attackTimer > player.attackDuration - launch) return;
 
-    this.slashes.push(slash);
-    this.scene.add(slash.mesh);
-
-    this.particles.emit({
-      color: [color, settings.slashCoreColor],
-      count: settings.impactCount,
-      direction: player.attackDirection,
-      gravity: -3,
-      lifetime: settings.impactLifetime,
-      origin,
-      size: settings.impactSize,
-      speed: settings.impactSpeed,
-      spread: Math.PI / 3,
-      style: ParticleStyle.Spark,
-    });
-
-    this.particles.createEmitter({
-      burst: {
-        color: [color, settings.slashCoreColor],
-        count: 1,
-        drag: 4,
-        gravity: -1,
-        lifetime: 0.25,
-        origin: slash.mesh.position,
-        radius: 0.35,
-        size: 0.22,
-        sizeEnd: 0.02,
-        speed: 1,
-        style: ParticleStyle.Glow,
-        upwardBias: 0,
-      },
-      duration: settings.slashLifetime,
-      rate: settings.trailRate,
-    });
-  }
-
-  private getSlashColor(): number {
-    const { saberColor, slashColor, slashUseSaberColor } = PlayerStore.getState();
-    return slashUseSaberColor ? saberColor : slashColor;
-  }
-
-  private handleSlashes(delta: number): void {
-    for (let index = this.slashes.length - 1; index >= 0; index--) {
-      const slash = this.slashes[index];
-
-      slash.update(delta);
-      this.emitSlashParticles(slash, delta);
-
-      if (slash.isExpired()) {
-        this.emitSlashEnd(slash);
-        slash.dispose();
-        this.slashes.splice(index, 1);
-      }
-    }
-  }
-
-  private emitSlashParticles(slash: SwordSlash, delta: number): void {
-    const { slashCoreColor, slashDust, slashSparks } = PlayerStore.getState();
-    const color = this.getSlashColor();
-    const strength = 1 - slash.life;
-
-    slash.budget.sparks += slashSparks * strength * delta;
-    for (; slash.budget.sparks >= 1; slash.budget.sparks--) {
-      this.particles.emit({
-        color: [color, slashCoreColor],
-        count: 1,
-        direction: slash.direction,
-        drag: 2,
-        gravity: -1.5,
-        lifetime: 0.35,
-        lifetimeVariance: 0.4,
-        origin: slash.sampleEdge(this.edge, Math.random() * 2 - 1, Math.random() * 1.2 - 0.6),
-        size: 0.07,
-        sizeEnd: 0.01,
-        speed: 2.5 + Math.random() * 2,
-        spread: Math.PI / 4,
-        style: ParticleStyle.Spark,
-      });
-    }
-
-    const groundHeight = slash.groundHeight;
-    if (groundHeight === null || slash.mesh.position.y - groundHeight > SLASH_GROUND_DUST_HEIGHT) return;
-
-    const water = groundHeight <= SLASH_WATER_LEVEL;
-    slash.budget.dust += slashDust * strength * delta;
-    for (; slash.budget.dust >= 1; slash.budget.dust--) {
-      this.edge.copy(slash.mesh.position).setY(groundHeight + 0.02);
-      this.edge.x += (Math.random() - 0.5) * 0.6;
-      this.edge.z += (Math.random() - 0.5) * 0.6;
-      this.particles.emit({
-        color: water ? SLASH_DUST_WATER_COLORS : SLASH_DUST_LAND_COLORS,
-        count: 1,
-        direction: slash.direction,
-        drag: 3,
-        gravity: water ? -3 : -0.4,
-        lifetime: 0.55,
-        lifetimeVariance: 0.4,
-        opacity: 0.7,
-        origin: this.edge,
-        size: water ? 0.12 : 0.22,
-        sizeEnd: water ? 0.02 : 0.4,
-        speed: water ? 1.8 : 0.9,
-        spread: Math.PI / 2.5,
-        style: ParticleStyle.Dust,
-        upwardBias: water ? 1.2 : 0.5,
-      });
-    }
-  }
-
-  private emitSlashEnd(slash: SwordSlash): void {
-    const { impactCount, impactLifetime, impactSize, impactSpeed, slashCoreColor } = PlayerStore.getState();
-
-    this.particles.emit({
-      color: [this.getSlashColor(), slashCoreColor],
-      count: Math.round(impactCount * 0.8),
-      direction: slash.direction,
-      gravity: -2,
-      lifetime: impactLifetime,
-      origin: slash.sampleEdge(this.edge, 0, 0),
-      size: impactSize * 0.8,
-      speed: impactSpeed * 0.6,
-      spread: Math.PI * 0.7,
-      style: ParticleStyle.Glow,
-    });
+    player.slashPending = false;
+    this.launchShot(shot);
   }
 }

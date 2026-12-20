@@ -15,6 +15,7 @@ import { ParticleManager } from "./managers/particle-manager";
 import { ToonManager } from "./managers/toon-manager";
 import { WaterManager } from "./managers/water-manager";
 import { IslandManager } from "./managers/island-manager";
+import { DashTrailManager } from "./managers/dash-trail-manager";
 
 import {
   CAMERA_ASPECT_RATIO,
@@ -34,6 +35,7 @@ export class Sandbox {
   private abilityManager: Nullable<AbilityManager> = null;
   private camera = new THREE.PerspectiveCamera(CAMERA_FOV, CAMERA_ASPECT_RATIO, CAMERA_NEAR_VIEW, CAMERA_FAR_VIEW);
   private cameraManager: Nullable<CameraManager> = null;
+  private dashTrailManager: Nullable<DashTrailManager> = null;
   private editorManager: Nullable<EditorManager> = null;
   private fps = 0;
   private frame = 0;
@@ -104,6 +106,7 @@ export class Sandbox {
     this.objectMovementManager = new ObjectMovementManager(this.players, this.terrainManager);
     this.particleManager = new ParticleManager(this.scene);
     this.abilityManager = new AbilityManager(this.scene, this.players, this.particleManager, this.terrainManager);
+    this.dashTrailManager = new DashTrailManager(this.scene, this.players, this.particleManager);
     this.waterManager = new WaterManager(this.scene);
     this.islandManager = new IslandManager(this.scene, this.island);
     this.toonManager = new ToonManager(this.scene);
@@ -132,6 +135,7 @@ export class Sandbox {
         player.update(delta);
       }
       this.abilityManager!.lateUpdate(delta);
+      this.dashTrailManager!.update(delta, elapsed);
       // Render at the end of the loop to ensure all updates are applied before rendering
       this.renderer.render(this.scene, this.camera);
       this.publishDebugState(delta);

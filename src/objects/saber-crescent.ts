@@ -11,7 +11,6 @@ export class SaberCrescent {
   private age = 0;
   private axisX = new THREE.Vector3();
   private axisY = new THREE.Vector3();
-  private center = new THREE.Vector3();
   private head = 0;
   private inward = new THREE.Vector3();
   private layers: CrescentLayer[];
@@ -22,11 +21,11 @@ export class SaberCrescent {
   private velocity = new THREE.Vector3();
 
   constructor(start: THREE.Vector3, middle: THREE.Vector3, end: THREE.Vector3, width: number, color: number, coreColor: number) {
-    this.fitArc(start, middle, end);
     this.texture = new THREE.CanvasTexture(getSlashGradientCanvas());
     this.mesh = new THREE.Group();
     this.mesh.name = "saber-crescent";
     this.mesh.visible = false;
+    this.fitArc(start, middle, end);
     this.layers = [
       this.createLayer(color, 0.4, width * 1.5, width * 0.12),
       this.createLayer(color, 1, width, 0),
@@ -63,7 +62,9 @@ export class SaberCrescent {
   }
 
   public sampleEdge(target: THREE.Vector3, along: number): THREE.Vector3 {
-    return this.arcPoint(target, this.head * along).add(this.mesh.position);
+    this.arcPoint(target, this.head * along);
+    this.mesh.updateWorldMatrix(true, false);
+    return this.mesh.localToWorld(target);
   }
 
   public dispose(): void {
@@ -123,7 +124,7 @@ export class SaberCrescent {
       const taper = Math.sin(Math.PI * u);
 
       this.arcPoint(this.point, t);
-      this.inward.subVectors(this.center, this.point).normalize();
+      this.inward.copy(this.point).negate().normalize();
       const reach = this.radius * 0.9;
 
       this.point.addScaledVector(this.inward, -layer.lift * taper);
@@ -138,7 +139,7 @@ export class SaberCrescent {
   private arcPoint(target: THREE.Vector3, along: number): THREE.Vector3 {
     const angle = this.sweep * along;
     return target
-      .copy(this.center)
+      .set(0, 0, 0)
       .addScaledVector(this.axisX, Math.cos(angle) * this.radius)
       .addScaledVector(this.axisY, Math.sin(angle) * this.radius);
   }
@@ -150,23 +151,23 @@ export class SaberCrescent {
     const denominator = 2 * normal.lengthSq();
 
     if (denominator < 1e-10) {
-      this.center.copy(start).lerp(end, 0.5).addScaledVector(new THREE.Vector3(0, -1, 0), toEnd.length());
+      this.mesh.position.copy(start).lerp(end, 0.5).addScaledVector(new THREE.Vector3(0, -1, 0), toEnd.length());
     } else {
       const offset = new THREE.Vector3()
         .crossVectors(normal, toMiddle)
         .multiplyScalar(toEnd.lengthSq())
         .add(new THREE.Vector3().crossVectors(toEnd, normal).multiplyScalar(toMiddle.lengthSq()))
         .divideScalar(denominator);
-      this.center.copy(start).add(offset);
+      this.mesh.position.copy(start).add(offset);
     }
 
-    this.radius = this.center.distanceTo(start);
-    this.axisX.subVectors(start, this.center).normalize();
-    normal.crossVectors(this.axisX, new THREE.Vector3().subVectors(middle, this.center)).normalize();
+    this.radius = this.mesh.position.distanceTo(start);
+    this.axisX.subVectors(start, this.mesh.position).normalize();
+    normal.crossVectors(this.axisX, new THREE.Vector3().subVectors(middle, this.mesh.position)).normalize();
     this.axisY.crossVectors(normal, this.axisX).normalize();
 
     const angleOf = (point: THREE.Vector3): number => {
-      const offset = new THREE.Vector3().subVectors(point, this.center);
+      const offset = new THREE.Vector3().subVectors(point, this.mesh.position);
       return THREE.MathUtils.euclideanModulo(Math.atan2(offset.dot(this.axisY), offset.dot(this.axisX)), Math.PI * 2);
     };
 

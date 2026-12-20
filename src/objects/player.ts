@@ -316,12 +316,6 @@ export class Player extends GameObject {
     this.slashPending = false;
   }
 
-  public getSlashOrigin(forward: number, height: number): THREE.Vector3 {
-    const direction = this.attackDirection ?? new THREE.Vector3(0, 0, 1);
-
-    return this.mesh.position.clone().addScaledVector(direction, forward).setY(height);
-  }
-
   private syncAnimationState(): void {
     const { attackFade, dashFade } = PlayerStore.getState();
 
