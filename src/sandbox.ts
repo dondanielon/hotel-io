@@ -156,7 +156,7 @@ export class Sandbox {
 
   private async setupTerrain(): Promise<void> {
     const island = new SandboxIsland(92384395835);
-    // const island = new SandboxIsland();
+
     const map = island.terrain;
 
     this.island = island;
