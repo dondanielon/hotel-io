@@ -1,6 +1,6 @@
 import * as THREE from "three/webgpu";
 import { StoreManager } from "@managers/store-manager";
-import { CameraSettings, DebugState, GameState, PlayerSettings } from "@shared/types";
+import { CameraSettings, CombatSettings, DebugState, GameState, PlayerSettings } from "@shared/types";
 import { ConsoleState } from "@shared/types";
 import { Action } from "@shared/enums";
 
@@ -30,6 +30,29 @@ import {
   CAMERA_YAW,
   CAMERA_ZOOM,
   CAMERA_ZOOM_SENSITIVITY,
+  COMBAT_COMBO_DAMAGE,
+  COMBAT_CRESCENT_DAMAGE,
+  COMBAT_CRIT_CHANCE,
+  COMBAT_CRIT_MULTIPLIER,
+  COMBAT_DAMAGE_VARIANCE,
+  COMBAT_DASH_DAMAGE,
+  COMBAT_DUMMY_COUNT,
+  COMBAT_DUMMY_FLASH,
+  COMBAT_DUMMY_FLASH_COLOR,
+  COMBAT_DUMMY_HEALTH,
+  COMBAT_DUMMY_RADIUS,
+  COMBAT_DUMMY_REGEN_DELAY,
+  COMBAT_DUMMY_REGEN_RATE,
+  COMBAT_DUMMY_RESPAWN,
+  COMBAT_DUMMY_SCALE,
+  COMBAT_DUMMY_WOBBLE,
+  COMBAT_HEALTH_BAR_WIDTH,
+  COMBAT_HIT_SHAKE,
+  COMBAT_HIT_SPARKS,
+  COMBAT_MELEE_ARC,
+  COMBAT_MELEE_RANGE,
+  COMBAT_SETTINGS_STORAGE_KEY,
+  COMBAT_SLASH_DAMAGE,
   DASH_DUST,
   DASH_EMBERS,
   DASH_FIRE_COLOR,
@@ -226,6 +249,37 @@ export const DEFAULT_PLAYER_SETTINGS: PlayerSettings = {
   walkSpeed: PLAYER_SPEED,
 };
 
+export const DEFAULT_COMBAT_SETTINGS: CombatSettings = {
+  comboDamage1: COMBAT_COMBO_DAMAGE[0],
+  comboDamage2: COMBAT_COMBO_DAMAGE[1],
+  comboDamage3: COMBAT_COMBO_DAMAGE[2],
+  crescentDamage: COMBAT_CRESCENT_DAMAGE,
+  crescentHits: true,
+  critChance: COMBAT_CRIT_CHANCE,
+  critMultiplier: COMBAT_CRIT_MULTIPLIER,
+  damageNumbers: true,
+  damageVariance: COMBAT_DAMAGE_VARIANCE,
+  dashDamage: COMBAT_DASH_DAMAGE,
+  dummyCount: COMBAT_DUMMY_COUNT,
+  dummyFlash: COMBAT_DUMMY_FLASH,
+  dummyFlashColor: COMBAT_DUMMY_FLASH_COLOR,
+  dummyHealth: COMBAT_DUMMY_HEALTH,
+  dummyRadius: COMBAT_DUMMY_RADIUS,
+  dummyRegenDelay: COMBAT_DUMMY_REGEN_DELAY,
+  dummyRegenRate: COMBAT_DUMMY_REGEN_RATE,
+  dummyRespawn: COMBAT_DUMMY_RESPAWN,
+  dummyScale: COMBAT_DUMMY_SCALE,
+  dummyWobble: COMBAT_DUMMY_WOBBLE,
+  healthBarWidth: COMBAT_HEALTH_BAR_WIDTH,
+  healthBars: true,
+  hitShake: COMBAT_HIT_SHAKE,
+  hitSparks: COMBAT_HIT_SPARKS,
+  meleeArc: COMBAT_MELEE_ARC,
+  meleeRange: COMBAT_MELEE_RANGE,
+  showHitboxes: false,
+  slashDamage: COMBAT_SLASH_DAMAGE,
+};
+
 function loadSettings<T extends object>(key: string, defaults: T): T {
   try {
     const stored = JSON.parse(localStorage.getItem(key) ?? "{}") as Record<string, unknown>;
@@ -291,6 +345,7 @@ export const DebugStore = new StoreManager<DebugState>(
       players: 0,
     },
     activity: { particles: 0, emitters: 0, slashes: 0 },
+    combat: { dps: 0, dummies: 0, hits: 0, lastHit: 0, total: 0 },
   },
   false,
 );
@@ -305,4 +360,10 @@ export const PlayerStore = persistSettings(
   new StoreManager<PlayerSettings>(loadSettings(PLAYER_SETTINGS_STORAGE_KEY, DEFAULT_PLAYER_SETTINGS)),
   PLAYER_SETTINGS_STORAGE_KEY,
   DEFAULT_PLAYER_SETTINGS,
+);
+
+export const CombatStore = persistSettings(
+  new StoreManager<CombatSettings>(loadSettings(COMBAT_SETTINGS_STORAGE_KEY, DEFAULT_COMBAT_SETTINGS)),
+  COMBAT_SETTINGS_STORAGE_KEY,
+  DEFAULT_COMBAT_SETTINGS,
 );

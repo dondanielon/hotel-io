@@ -6,9 +6,9 @@ type CrescentLayer = { geometry: THREE.BufferGeometry; lift: number; material: T
 
 export class SaberCrescent {
   public readonly mesh: THREE.Group;
+  public age = 0;
   public released = false;
 
-  private age = 0;
   private axisX = new THREE.Vector3();
   private axisY = new THREE.Vector3();
   private head = 0;

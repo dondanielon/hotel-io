@@ -16,6 +16,7 @@ import { ToonManager } from "./managers/toon-manager";
 import { WaterManager } from "./managers/water-manager";
 import { IslandManager } from "./managers/island-manager";
 import { DashTrailManager } from "./managers/dash-trail-manager";
+import { CombatManager } from "./managers/combat-manager";
 
 import {
   CAMERA_ASPECT_RATIO,
@@ -35,6 +36,7 @@ export class Sandbox {
   private abilityManager: Nullable<AbilityManager> = null;
   private camera = new THREE.PerspectiveCamera(CAMERA_FOV, CAMERA_ASPECT_RATIO, CAMERA_NEAR_VIEW, CAMERA_FAR_VIEW);
   private cameraManager: Nullable<CameraManager> = null;
+  private combatManager: Nullable<CombatManager> = null;
   private dashTrailManager: Nullable<DashTrailManager> = null;
   private editorManager: Nullable<EditorManager> = null;
   private fps = 0;
@@ -110,6 +112,15 @@ export class Sandbox {
     this.waterManager = new WaterManager(this.scene);
     this.islandManager = new IslandManager(this.scene, this.island);
     this.toonManager = new ToonManager(this.scene);
+    this.combatManager = new CombatManager(
+      this.scene,
+      this.camera,
+      this.players,
+      this.particleManager,
+      this.terrainManager,
+      this.abilityManager,
+    );
+    await this.combatManager.init(this.glftLoader, this.mainPlayer);
     this.particleManager.prewarm();
     this.dashTrailManager.prewarm(this.renderer, this.camera);
     // Use of the Page Visibility API to avoid large time delta values when the app is inactive
@@ -138,6 +149,7 @@ export class Sandbox {
       }
       this.abilityManager!.lateUpdate(delta);
       this.dashTrailManager!.update(delta, elapsed);
+      this.combatManager!.update(delta, elapsed);
       // Render at the end of the loop to ensure all updates are applied before rendering
       this.renderer.render(this.scene, this.camera);
       this.publishDebugState(delta);
@@ -241,6 +253,7 @@ export class Sandbox {
 
   private publishDebugState(delta: number): void {
     assert(this.abilityManager, "abilityManager");
+    assert(this.combatManager, "combatManager");
     assert(this.particleManager, "particleManager");
 
     const instantFps = delta > 0 ? 1 / delta : 0;
@@ -282,6 +295,7 @@ export class Sandbox {
         ...particleStats,
         slashes: this.abilityManager.getActiveSlashCount(),
       },
+      combat: this.combatManager.getStats(),
     });
   }
 }

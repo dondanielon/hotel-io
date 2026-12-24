@@ -17,7 +17,19 @@ import {
   SLASH_WATER_LEVEL,
 } from "@shared/constants";
 
-type ActiveCrescent = { crescent: SaberCrescent; key: string };
+type ActiveCrescent = { crescent: SaberCrescent; key: string; step: number };
+
+export type CrescentHitbox = { crescent: SaberCrescent; owner: Player; step: number };
+
+export type WaveHitbox = {
+  direction: THREE.Vector3;
+  front: number;
+  key: object;
+  length: number;
+  origin: THREE.Vector3;
+  owner: Player;
+  width: number;
+};
 
 type Shot = {
   direction: THREE.Vector3;
@@ -44,7 +56,7 @@ export class AbilityManager {
   private velocity = new THREE.Vector3();
   private wakeBudgets = new Map<string, number>();
   private wakeParticle = new THREE.Vector3();
-  private wakes: SaberCrescent[] = [];
+  private wakes: CrescentHitbox[] = [];
 
   constructor(
     private scene: THREE.Scene,
@@ -87,7 +99,7 @@ export class AbilityManager {
       trail.update(delta * animationSpeed, trailLifetime, saberColor);
     }
 
-    this.wakes = this.wakes.filter((crescent) => {
+    this.wakes = this.wakes.filter(({ crescent }) => {
       const alive = crescent.update(delta * animationSpeed, comboWakeLifetime);
       if (!alive) crescent.dispose();
       return alive;
@@ -96,6 +108,28 @@ export class AbilityManager {
 
   public getActiveSlashCount(): number {
     return this.shots.filter((shot) => shot.wave && !shot.finished).length;
+  }
+
+  public getActiveCrescent(playerId: string): SaberCrescent | null {
+    return this.activeCrescents.get(playerId)?.crescent ?? null;
+  }
+
+  public getCrescentHitboxes(): CrescentHitbox[] {
+    return this.wakes;
+  }
+
+  public getWaveHitboxes(): WaveHitbox[] {
+    const { slashHitWidth, slashWaveLength } = PlayerStore.getState();
+    return this.shots.flatMap((shot) =>
+      shot.wave && !shot.finished
+        ? [{ direction: shot.direction, front: shot.wave.travelled, key: shot, length: slashWaveLength, origin: shot.start, owner: shot.owner, width: slashHitWidth }]
+        : [],
+    );
+  }
+
+  public getSlashColor(): number {
+    const { saberColor, slashColor, slashUseSaberColor } = PlayerStore.getState();
+    return slashUseSaberColor ? saberColor : slashColor;
   }
 
   private sweepCrescent(playerId: string, player: Player, windowIndex: number, progress: number, delta: number): void {
@@ -109,7 +143,7 @@ export class AbilityManager {
     if (!active) {
       const crescent = this.createCrescent(player, windowIndex);
       if (!crescent) return;
-      active = { crescent, key };
+      active = { crescent, key, step: player.comboStep };
       this.activeCrescents.set(playerId, active);
       this.wakeBudgets.set(playerId, 0);
       this.scene.add(crescent.mesh);
@@ -154,7 +188,7 @@ export class AbilityManager {
     const direction = (player.attackDirection?.clone() ?? new THREE.Vector3(Math.sin(player.mesh.rotation.y), 0, Math.cos(player.mesh.rotation.y))).setY(0).normalize();
     active.crescent.release(this.velocity.copy(direction).multiplyScalar(PlayerStore.getState().comboWakeSpeed));
     this.activeCrescents.delete(playerId);
-    this.wakes.push(active.crescent);
+    this.wakes.push({ crescent: active.crescent, owner: player, step: active.step });
   }
 
   private groundAt(x: number, z: number, fallback: number): number {
@@ -330,11 +364,6 @@ export class AbilityManager {
         upwardBias: water ? 1.2 : 0.5,
       });
     }
-  }
-
-  private getSlashColor(): number {
-    const { saberColor, slashColor, slashUseSaberColor } = PlayerStore.getState();
-    return slashUseSaberColor ? saberColor : slashColor;
   }
 
   private getTrail(playerId: string): SaberTrail {

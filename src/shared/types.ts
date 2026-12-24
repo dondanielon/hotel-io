@@ -196,6 +196,46 @@ export interface DebugState {
     emitters: number;
     slashes: number;
   };
+  combat: CombatStats;
+}
+
+export interface CombatStats {
+  dps: number;
+  dummies: number;
+  hits: number;
+  lastHit: number;
+  total: number;
+}
+
+export interface CombatSettings {
+  comboDamage1: number;
+  comboDamage2: number;
+  comboDamage3: number;
+  crescentDamage: number;
+  crescentHits: boolean;
+  critChance: number;
+  critMultiplier: number;
+  damageNumbers: boolean;
+  damageVariance: number;
+  dashDamage: number;
+  dummyCount: number;
+  dummyFlash: number;
+  dummyFlashColor: number;
+  dummyHealth: number;
+  dummyRadius: number;
+  dummyRegenDelay: number;
+  dummyRegenRate: number;
+  dummyRespawn: number;
+  dummyScale: number;
+  dummyWobble: number;
+  healthBarWidth: number;
+  healthBars: boolean;
+  hitShake: number;
+  hitSparks: number;
+  meleeArc: number;
+  meleeRange: number;
+  showHitboxes: boolean;
+  slashDamage: number;
 }
 
 export type Nullable<T> = T | null;
