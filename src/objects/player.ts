@@ -37,11 +37,17 @@ export class Player extends GameObject {
   public comboStep: number;
   public dashDirection: THREE.Vector3 | null;
   public dashTimer: number;
+  public dead: boolean;
+  public readonly friendly = true;
+  public health: number;
+  public height: number;
   public id: string;
   public isAttacking: boolean;
   public isDashing: boolean;
   public isMoving: boolean;
   public isRunning: boolean;
+  public readonly knockback = new THREE.Vector3();
+  public maxHealth: number;
   public model: GLTF;
   public slashPending: boolean;
   public saber: BeamSaber | null;
@@ -52,7 +58,9 @@ export class Player extends GameObject {
   private probe: SwingProbe | null = null;
   private probeMatrix = new THREE.Matrix4();
   private queuedDirection = new THREE.Vector3();
+  private respawnTimer = 0;
   private saberIdle = 0;
+  private sinceHurt = Infinity;
   private wireframe: THREE.Group | null;
   private mixer: THREE.AnimationMixer;
   private actions: Map<string, THREE.AnimationAction>;
@@ -72,11 +80,15 @@ export class Player extends GameObject {
     this.currentAnimation = null;
     this.dashDirection = null;
     this.dashTimer = 0;
+    this.dead = false;
+    this.health = PlayerStore.getState().healthMax;
+    this.height = 1;
     this.id = crypto.randomUUID();
     this.isAttacking = false;
     this.isDashing = false;
     this.isMoving = false;
     this.isRunning = false;
+    this.maxHealth = this.health;
     this.mesh = mesh;
     this.mixer = new THREE.AnimationMixer(mesh);
     this.model = model;
@@ -114,6 +126,64 @@ export class Player extends GameObject {
     this.syncAnimationState();
     this.mixer.update(delta * animationSpeed);
     this.updateSaber(delta * animationSpeed);
+    this.updateVitals(delta);
+  }
+
+  public get shouldRespawn(): boolean {
+    return this.dead && this.respawnTimer <= 0;
+  }
+
+  public getBarAnchor(target: THREE.Vector3, offset: number): THREE.Vector3 {
+    target.copy(this.mesh.position);
+    target.y += this.height * PlayerStore.getState().scale + offset;
+    return target;
+  }
+
+  public canBeHurt(): boolean {
+    const { hurtDashImmune, hurtImmunity } = PlayerStore.getState();
+    return !this.dead && this.sinceHurt >= hurtImmunity && !(hurtDashImmune && this.isDashing);
+  }
+
+  public hurt(amount: number, direction: THREE.Vector3, knockback: number): boolean {
+    this.health = Math.max(this.health - amount, 0);
+    this.sinceHurt = 0;
+    this.knockback.copy(direction).setY(0).normalize().multiplyScalar(knockback * PlayerStore.getState().hurtKnockback);
+    if (this.health > 0) return false;
+
+    this.dead = true;
+    this.respawnTimer = PlayerStore.getState().respawnDelay;
+    this.halt();
+    return true;
+  }
+
+  public revive(): void {
+    this.dead = false;
+    this.health = this.maxHealth;
+    this.sinceHurt = Infinity;
+    this.knockback.set(0, 0, 0);
+    this.halt();
+  }
+
+  private halt(): void {
+    this.cancelSwordAttack();
+    this.isDashing = false;
+    this.dashDirection = null;
+    this.dashTimer = 0;
+    this.isMoving = false;
+    this.targetPosition = null;
+  }
+
+  private updateVitals(delta: number): void {
+    const { healthMax, healthRegenDelay, healthRegenRate } = PlayerStore.getState();
+
+    if (healthMax !== this.maxHealth) {
+      this.health = this.health >= this.maxHealth ? healthMax : Math.min(this.health, healthMax);
+      this.maxHealth = healthMax;
+    }
+
+    this.sinceHurt += delta;
+    if (this.dead) this.respawnTimer -= delta;
+    else if (this.sinceHurt >= healthRegenDelay) this.health = Math.min(this.health + this.maxHealth * healthRegenRate * delta, this.maxHealth);
   }
 
   public isTrailActive(): boolean {
@@ -318,6 +388,11 @@ export class Player extends GameObject {
 
   private syncAnimationState(): void {
     const { attackFade, dashFade } = PlayerStore.getState();
+
+    if (this.dead) {
+      this.playAnimation(GameAnimationAction.Crouch, undefined, THREE.LoopOnce);
+      return;
+    }
 
     if (this.isDashing) {
       this.playAnimation(GameAnimationAction.Dash, dashFade, THREE.LoopOnce);

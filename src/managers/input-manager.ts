@@ -106,6 +106,7 @@ export class InputManager {
       event.preventDefault();
       if (!isTargetingMainCanvas(event.target)) return;
       removeObjectContextMenuIfPresent();
+      if (this.mainPlayer.dead) return;
 
       const terrainSample = this.terrainManager.sampleFromCamera(GameStore.getState().mouseLocation, this.camera);
       assert(terrainSample, "terrainSample");
@@ -137,7 +138,7 @@ export class InputManager {
         return;
       }
 
-      if (GameStore.getState().action !== Action.Default) return;
+      if (GameStore.getState().action !== Action.Default || this.mainPlayer.dead) return;
 
       if (keyPressed === KeyPressed.PlayerRunToggle) {
         if (GameStore.getState().isInputFocused) return;
@@ -298,6 +299,7 @@ export class InputManager {
   }
 
   private consumePendingInput(): void {
+    if (this.mainPlayer.dead) this.pendingInput = null;
     if (this.mainPlayer.isDashing || !this.pendingInput) return;
 
     if (this.pendingInput.type === "move") {

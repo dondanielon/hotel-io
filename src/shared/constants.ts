@@ -1,6 +1,39 @@
 import * as THREE from "three/webgpu";
-import { GameAnimationAction, ParticleShape, ParticleStyle } from "@shared/enums";
+import { EnemyType, GameAnimationAction, ParticleShape, ParticleStyle } from "@shared/enums";
+import { AISettings, EnemyDefinition } from "@shared/types";
 
+export const AI_DEFAULTS: AISettings = {
+  alertRadius: 6,
+  attackInterval: 0.55,
+  attackPatience: 3.5,
+  attackerLimit: 2,
+  damageMultiplier: 1,
+  enabled: true,
+  flankWeight: 1.5,
+  healthMultiplier: 1,
+  patrolPause: 2,
+  patrolRadius: 2.5,
+  playerMemory: 1.2,
+  prediction: 0.65,
+  punishWeight: 1.2,
+  regenRate: 0.15,
+  searchRadius: 2.5,
+  searchTime: 6,
+  separation: 0.7,
+  showStates: false,
+  sneakFactor: 0.45,
+  spawnRadius: 3.5,
+  spawnX: -4,
+  spawnZ: 0,
+  speedMultiplier: 1,
+  telegraphColor: 0xff3b2e,
+  telegraphOpacity: 1,
+  telegraphs: true,
+};
+export const AI_PERCEPTION_INTERVAL = 0.12;
+export const AI_SETTINGS_STORAGE_KEY = "debug-ai-settings";
+export const AI_SIGHT_HEIGHT = 0.75;
+export const AI_SIGHT_SAMPLES = 5;
 export const CAMERA_ASPECT_RATIO = window.innerWidth / window.innerHeight;
 export const CAMERA_AUTO_ROTATE_SPEED = 0;
 export const CAMERA_COLLISION_ENABLED = true;
@@ -90,6 +123,152 @@ export const COMBAT_MELEE_RANGE = 0.95;
 export const COMBAT_RESET_EVENT = "combat-reset";
 export const COMBAT_SETTINGS_STORAGE_KEY = "debug-combat-settings";
 export const COMBAT_SLASH_DAMAGE = 60;
+export const ENEMY_BODY_SINK_DELAY = 1.4;
+export const ENEMY_BODY_SINK_TIME = 0.8;
+export const ENEMY_CHAIN_WINDUP = 0.6;
+export const ENEMY_CHARGE_COLOR = 0xff3010;
+export const ENEMY_IMPACT_PROGRESS = 0.6;
+export const ENEMY_KNOCKBACK_DAMPING = 7;
+export const ENEMY_KNOCKBACK_SPEED = 1.8;
+export const ENEMY_POISE_RECOVERY = 0.4;
+export const ENEMY_PUSH_SPEED = 5;
+export const ENEMY_RESET_EVENT = "enemy-reset";
+export const ENEMY_SETTINGS_STORAGE_KEY = "debug-enemy-settings";
+export const ENEMY_TELEGRAPH_LIFT = 0.09;
+export const ENEMY_TELEGRAPH_RINGS = 6;
+export const ENEMY_TELEGRAPH_SAMPLES = 9;
+export const ENEMY_TELEGRAPH_SEGMENTS = 48;
+export const ENEMY_TYPES: Record<EnemyType, EnemyDefinition> = {
+  [EnemyType.Scout]: {
+    label: "Scout",
+    model: "/models/characters/red_bot.glb",
+    settings: {
+      acceleration: 12,
+      attackArc: 60,
+      attackChain: 1,
+      attackCooldown: 1.6,
+      attackDamage: 18,
+      attackKnockback: 1.5,
+      attackLunge: 1,
+      attackRange: 0.45,
+      attackRecover: 0.45,
+      attackStrike: 0.16,
+      attackTracking: 0.55,
+      attackWindup: 0.45,
+      count: 2,
+      dodgeChance: 0.6,
+      dodgeCooldown: 2.5,
+      dodgeDistance: 1.2,
+      dodgeReaction: 0.16,
+      dodgeTime: 0.22,
+      health: 140,
+      hearRange: 4,
+      knockbackTaken: 1.3,
+      leashRange: 15,
+      orbitDistance: 2.2,
+      poise: 15,
+      radius: 0.17,
+      reactionTime: 0.3,
+      respawn: 8,
+      retreatHealth: 0.35,
+      retreatTime: 2.2,
+      runSpeed: 2.2,
+      scale: 0.75,
+      sightAngle: 130,
+      sightRange: 7.5,
+      staggerTime: 0.4,
+      strafeSpeed: 1.3,
+      turnSpeed: 14,
+      walkSpeed: 0.8,
+    },
+  },
+  [EnemyType.Soldier]: {
+    label: "Soldier",
+    model: "/models/characters/red_bot.glb",
+    settings: {
+      acceleration: 9,
+      attackArc: 95,
+      attackChain: 2,
+      attackCooldown: 2,
+      attackDamage: 30,
+      attackKnockback: 2.2,
+      attackLunge: 0.45,
+      attackRange: 0.8,
+      attackRecover: 0.65,
+      attackStrike: 0.16,
+      attackTracking: 0.6,
+      attackWindup: 0.6,
+      count: 2,
+      dodgeChance: 0.35,
+      dodgeCooldown: 4,
+      dodgeDistance: 1,
+      dodgeReaction: 0.22,
+      dodgeTime: 0.26,
+      health: 300,
+      hearRange: 3.5,
+      knockbackTaken: 1,
+      leashRange: 15,
+      orbitDistance: 2.6,
+      poise: 45,
+      radius: 0.2,
+      reactionTime: 0.45,
+      respawn: 10,
+      retreatHealth: 0.2,
+      retreatTime: 1.8,
+      runSpeed: 1.8,
+      scale: 1,
+      sightAngle: 115,
+      sightRange: 8,
+      staggerTime: 0.45,
+      strafeSpeed: 0.9,
+      turnSpeed: 10,
+      walkSpeed: 0.7,
+    },
+  },
+  [EnemyType.Brute]: {
+    label: "Brute",
+    model: "/models/characters/red_bot.glb",
+    settings: {
+      acceleration: 5,
+      attackArc: 360,
+      attackChain: 1,
+      attackCooldown: 3,
+      attackDamage: 75,
+      attackKnockback: 5,
+      attackLunge: 0,
+      attackRange: 1.6,
+      attackRecover: 1.1,
+      attackStrike: 0.18,
+      attackTracking: 0.5,
+      attackWindup: 1,
+      count: 1,
+      dodgeChance: 0,
+      dodgeCooldown: 6,
+      dodgeDistance: 0.8,
+      dodgeReaction: 0.3,
+      dodgeTime: 0.3,
+      health: 800,
+      hearRange: 3.5,
+      knockbackTaken: 0.25,
+      leashRange: 15,
+      orbitDistance: 3,
+      poise: 160,
+      radius: 0.34,
+      reactionTime: 0.6,
+      respawn: 14,
+      retreatHealth: 0,
+      retreatTime: 0,
+      runSpeed: 1.3,
+      scale: 1.6,
+      sightAngle: 110,
+      sightRange: 8,
+      staggerTime: 0.6,
+      strafeSpeed: 0.5,
+      turnSpeed: 5,
+      walkSpeed: 0.5,
+    },
+  },
+};
 export const INPUT_POINTER_COLOR = 0x00ff00;
 export const INPUT_POINTER_DURATION = 1;
 export const INPUT_POINTER_OFFSET = 0.05;
@@ -284,6 +463,16 @@ export const PLAYER_DASH_DELAY = 600;
 export const PLAYER_DASH_DURATION = 0.25;
 export const PLAYER_DASH_ROTATION_SPEED = 20;
 export const PLAYER_DASH_SPEED = 10;
+export const PLAYER_HEALTH = 500;
+export const PLAYER_HEALTH_REGEN_DELAY = 6;
+export const PLAYER_HEALTH_REGEN_RATE = 0.08;
+export const PLAYER_HURT_COLOR = 0xff4a3d;
+export const PLAYER_HURT_DASH_IMMUNE = true;
+export const PLAYER_HURT_IMMUNITY = 0.15;
+export const PLAYER_HURT_KNOCKBACK = 1;
+export const PLAYER_HURT_SHAKE = 0.35;
+export const PLAYER_KNOCKBACK_DAMPING = 8;
+export const PLAYER_RESPAWN_DELAY = 2.5;
 export const PLAYER_ROTATION_SPEED = 10;
 export const PLAYER_MIXAMO_ANIMATIONS: Partial<Record<GameAnimationAction, string>> = {
   [GameAnimationAction.InwardSlashAngle]: "/models/animations/inward-slash-angle.fbx",

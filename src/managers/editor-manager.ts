@@ -4,18 +4,14 @@ export class EditorManager {
   private selectedObject: THREE.Object3D | null = null;
   private selectionHelper: THREE.BoxHelper | null = null;
 
-  constructor(
-    private scene: THREE.Scene,
-    private camera: THREE.PerspectiveCamera,
-    private terrain: THREE.Mesh,
-  ) {}
+  constructor(private scene: THREE.Scene) {}
 
   public update(_delta: number, _elapsed: number): void {
     // Reserved for future preview/animation updates
   }
 
   public handleLeftClick(
-    event: MouseEvent,
+    _event: MouseEvent,
     raycaster: THREE.Raycaster,
     camera: THREE.PerspectiveCamera,
     scene: THREE.Scene,

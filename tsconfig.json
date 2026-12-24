@@ -14,17 +14,15 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
-    "baseUrl": ".", 
     "allowSyntheticDefaultImports": true,
     "esModuleInterop": true,
-    "ignoreDeprecations": "6.0",
     "paths": {
-      "@root/*": ["src/*"],
-      "@objects/*": ["src/objects/*"],
-      "@shaders/*": ["src/shaders/*"],
-      "@shared/*": ["src/shared/*"],
-      "@ui/*": ["src/ui/*"],
-      "@managers/*": ["src/managers/*"]
+      "@root/*": ["./src/*"],
+      "@objects/*": ["./src/objects/*"],
+      "@shaders/*": ["./src/shaders/*"],
+      "@shared/*": ["./src/shared/*"],
+      "@ui/*": ["./src/ui/*"],
+      "@managers/*": ["./src/managers/*"]
     },
   },
   "include": ["src", "vite-env.d.ts"]

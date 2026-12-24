@@ -2,6 +2,90 @@ import * as THREE from "three/webgpu";
 import { Action } from "@shared/enums";
 import { GameObject } from "@root/objects/game-object";
 
+export interface AISettings {
+  alertRadius: number;
+  attackInterval: number;
+  attackPatience: number;
+  attackerLimit: number;
+  damageMultiplier: number;
+  enabled: boolean;
+  flankWeight: number;
+  healthMultiplier: number;
+  patrolPause: number;
+  patrolRadius: number;
+  playerMemory: number;
+  prediction: number;
+  punishWeight: number;
+  regenRate: number;
+  searchRadius: number;
+  searchTime: number;
+  separation: number;
+  showStates: boolean;
+  sneakFactor: number;
+  spawnRadius: number;
+  spawnX: number;
+  spawnZ: number;
+  speedMultiplier: number;
+  telegraphColor: number;
+  telegraphOpacity: number;
+  telegraphs: boolean;
+}
+
+export interface EnemySettings {
+  acceleration: number;
+  attackArc: number;
+  attackChain: number;
+  attackCooldown: number;
+  attackDamage: number;
+  attackKnockback: number;
+  attackLunge: number;
+  attackRange: number;
+  attackRecover: number;
+  attackStrike: number;
+  attackTracking: number;
+  attackWindup: number;
+  count: number;
+  dodgeChance: number;
+  dodgeCooldown: number;
+  dodgeDistance: number;
+  dodgeReaction: number;
+  dodgeTime: number;
+  health: number;
+  hearRange: number;
+  knockbackTaken: number;
+  leashRange: number;
+  orbitDistance: number;
+  poise: number;
+  radius: number;
+  reactionTime: number;
+  respawn: number;
+  retreatHealth: number;
+  retreatTime: number;
+  runSpeed: number;
+  scale: number;
+  sightAngle: number;
+  sightRange: number;
+  staggerTime: number;
+  strafeSpeed: number;
+  turnSpeed: number;
+  walkSpeed: number;
+}
+
+export interface EnemyDefinition {
+  label: string;
+  model: string;
+  settings: EnemySettings;
+}
+
+export interface EnemyStats {
+  alive: number;
+  attacking: number;
+  engaged: number;
+  staggered: number;
+  states: string;
+  total: number;
+}
+
 export interface PlayerAnimations {
   idle: THREE.AnimationAction;
   run: THREE.AnimationAction;
@@ -101,6 +185,13 @@ export interface PlayerSettings {
   gripRotationX: number;
   gripRotationY: number;
   gripRotationZ: number;
+  healthMax: number;
+  healthRegenDelay: number;
+  healthRegenRate: number;
+  hurtDashImmune: boolean;
+  hurtImmunity: number;
+  hurtKnockback: number;
+  hurtShake: number;
   impactCount: number;
   impactLifetime: number;
   impactSize: number;
@@ -113,6 +204,7 @@ export interface PlayerSettings {
   pathFill: number;
   pathOpacity: number;
   pathUseSlashColor: boolean;
+  respawnDelay: number;
   rotationSpeed: number;
   runSpeed: number;
   saberBaseWidth: number;
@@ -180,6 +272,8 @@ export interface DebugState {
     attacking: boolean;
     combo: number;
     dashing: boolean;
+    dead: boolean;
+    health: number;
     moving: boolean;
     position: [number, number, number];
     running: boolean;
@@ -197,6 +291,7 @@ export interface DebugState {
     slashes: number;
   };
   combat: CombatStats;
+  enemies: EnemyStats;
 }
 
 export interface CombatStats {
@@ -204,6 +299,7 @@ export interface CombatStats {
   dummies: number;
   hits: number;
   lastHit: number;
+  taken: number;
   total: number;
 }
 

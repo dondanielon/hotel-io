@@ -31,6 +31,15 @@ export type WaveHitbox = {
   width: number;
 };
 
+export type ShotThreat = {
+  direction: THREE.Vector3;
+  front: number;
+  key: object;
+  origin: THREE.Vector3;
+  range: number;
+  width: number;
+};
+
 type Shot = {
   direction: THREE.Vector3;
   finished: boolean;
@@ -125,6 +134,20 @@ export class AbilityManager {
         ? [{ direction: shot.direction, front: shot.wave.travelled, key: shot, length: slashWaveLength, origin: shot.start, owner: shot.owner, width: slashHitWidth }]
         : [],
     );
+  }
+
+  public getShotThreats(): ShotThreat[] {
+    const { slashHitWidth } = PlayerStore.getState();
+    return this.shots
+      .filter((shot) => !shot.finished && (shot.wave || shot.owner.slashPending))
+      .map((shot) => ({
+        direction: shot.direction,
+        front: shot.wave?.travelled ?? 0,
+        key: shot,
+        origin: shot.start,
+        range: shot.range,
+        width: slashHitWidth,
+      }));
   }
 
   public getSlashColor(): number {

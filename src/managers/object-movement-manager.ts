@@ -3,6 +3,7 @@ import { Player } from "@objects/player";
 import { TerrainManager } from "@managers/terrain-manager";
 import { calculatePlayerRotationY } from "@shared/utils";
 import { PlayerStore } from "@shared/stores";
+import { PLAYER_KNOCKBACK_DAMPING } from "@shared/constants";
 
 export class ObjectMovementManager {
   constructor(
@@ -14,6 +15,7 @@ export class ObjectMovementManager {
     for (const [_playerId, player] of this.players) {
       this.handlePlayerDash(player, delta);
       this.handlePlayerNormalMovement(player, delta);
+      this.handlePlayerKnockback(player, delta);
       this.handlePlayerGrounding(player, delta);
     }
   }
@@ -58,6 +60,15 @@ export class ObjectMovementManager {
     }
 
     player.mesh.rotation.y = calculatePlayerRotationY(player.mesh.rotation.y, direction, PlayerStore.getState().rotationSpeed, delta);
+  }
+
+  private handlePlayerKnockback(player: Player, delta: number): void {
+    if (player.knockback.lengthSq() < 1e-4) return;
+
+    const step = player.knockback.clone().multiplyScalar(delta);
+    const next = player.mesh.position.clone().add(step);
+    if (!player.isDashing && this.terrainManager.isPointWithinBoundary(next)) player.mesh.position.copy(next);
+    player.knockback.multiplyScalar(Math.exp(-PLAYER_KNOCKBACK_DAMPING * delta));
   }
 
   private handlePlayerGrounding(player: Player, _delta: number): void {

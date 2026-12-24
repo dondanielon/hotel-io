@@ -1,10 +1,12 @@
 import * as THREE from "three/webgpu";
 import { StoreManager } from "@managers/store-manager";
-import { CameraSettings, CombatSettings, DebugState, GameState, PlayerSettings } from "@shared/types";
+import { AISettings, CameraSettings, CombatSettings, DebugState, EnemySettings, GameState, PlayerSettings } from "@shared/types";
 import { ConsoleState } from "@shared/types";
-import { Action } from "@shared/enums";
+import { Action, EnemyType } from "@shared/enums";
 
 import {
+  AI_DEFAULTS,
+  AI_SETTINGS_STORAGE_KEY,
   CAMERA_AUTO_ROTATE_SPEED,
   CAMERA_COLLISION_ENABLED,
   CAMERA_COLLISION_PADDING,
@@ -65,6 +67,8 @@ import {
   DASH_GHOST_OPACITY,
   DASH_SMOKE,
   DASH_STREAKS,
+  ENEMY_SETTINGS_STORAGE_KEY,
+  ENEMY_TYPES,
   PLAYER_ANIMATION_FADE_DURATION,
   PLAYER_ANIMATION_SPEED,
   PLAYER_ATTACK_ANIMATION_FADE,
@@ -94,6 +98,14 @@ import {
   PLAYER_DASH_DURATION,
   PLAYER_DASH_ROTATION_SPEED,
   PLAYER_DASH_SPEED,
+  PLAYER_HEALTH,
+  PLAYER_HEALTH_REGEN_DELAY,
+  PLAYER_HEALTH_REGEN_RATE,
+  PLAYER_HURT_DASH_IMMUNE,
+  PLAYER_HURT_IMMUNITY,
+  PLAYER_HURT_KNOCKBACK,
+  PLAYER_HURT_SHAKE,
+  PLAYER_RESPAWN_DELAY,
   PLAYER_ROTATION_SPEED,
   PLAYER_RUN_SPEED,
   PLAYER_SCALE,
@@ -209,6 +221,13 @@ export const DEFAULT_PLAYER_SETTINGS: PlayerSettings = {
   gripRotationX: THREE.MathUtils.radToDeg(SABER_GRIP_ROTATION.x),
   gripRotationY: THREE.MathUtils.radToDeg(SABER_GRIP_ROTATION.y),
   gripRotationZ: THREE.MathUtils.radToDeg(SABER_GRIP_ROTATION.z),
+  healthMax: PLAYER_HEALTH,
+  healthRegenDelay: PLAYER_HEALTH_REGEN_DELAY,
+  healthRegenRate: PLAYER_HEALTH_REGEN_RATE,
+  hurtDashImmune: PLAYER_HURT_DASH_IMMUNE,
+  hurtImmunity: PLAYER_HURT_IMMUNITY,
+  hurtKnockback: PLAYER_HURT_KNOCKBACK,
+  hurtShake: PLAYER_HURT_SHAKE,
   impactCount: SLASH_IMPACT_COUNT,
   impactLifetime: SLASH_IMPACT_LIFETIME,
   impactSize: SLASH_IMPACT_SIZE,
@@ -221,6 +240,7 @@ export const DEFAULT_PLAYER_SETTINGS: PlayerSettings = {
   pathFill: PATH_FILL,
   pathOpacity: PATH_OPACITY,
   pathUseSlashColor: PATH_USE_SLASH_COLOR,
+  respawnDelay: PLAYER_RESPAWN_DELAY,
   rotationSpeed: PLAYER_ROTATION_SPEED,
   runSpeed: PLAYER_RUN_SPEED,
   saberBaseWidth: SABER_BASE_WIDTH,
@@ -345,7 +365,8 @@ export const DebugStore = new StoreManager<DebugState>(
       players: 0,
     },
     activity: { particles: 0, emitters: 0, slashes: 0 },
-    combat: { dps: 0, dummies: 0, hits: 0, lastHit: 0, total: 0 },
+    combat: { dps: 0, dummies: 0, hits: 0, lastHit: 0, taken: 0, total: 0 },
+    enemies: { alive: 0, attacking: 0, engaged: 0, staggered: 0, states: "", total: 0 },
   },
   false,
 );
@@ -367,3 +388,17 @@ export const CombatStore = persistSettings(
   COMBAT_SETTINGS_STORAGE_KEY,
   DEFAULT_COMBAT_SETTINGS,
 );
+
+export const AIStore = persistSettings(
+  new StoreManager<AISettings>(loadSettings(AI_SETTINGS_STORAGE_KEY, AI_DEFAULTS)),
+  AI_SETTINGS_STORAGE_KEY,
+  AI_DEFAULTS,
+);
+
+export const EnemyStores = Object.fromEntries(
+  Object.values(EnemyType).map((type) => {
+    const key = `${ENEMY_SETTINGS_STORAGE_KEY}-${type}`;
+    const defaults = ENEMY_TYPES[type].settings;
+    return [type, persistSettings(new StoreManager<EnemySettings>(loadSettings(key, defaults)), key, defaults)];
+  }),
+) as Record<EnemyType, StoreManager<EnemySettings>>;

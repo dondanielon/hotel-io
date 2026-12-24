@@ -18,6 +18,37 @@ export enum CollisionShape2D {
   LINE = "line",
 }
 
+export enum EnemyAction {
+  None = "none",
+  Windup = "windup",
+  Strike = "strike",
+  Recover = "recover",
+  Dodge = "dodge",
+  Stagger = "stagger",
+}
+
+export enum EnemyCueType {
+  Alert = "alert",
+  Search = "search",
+}
+
+export enum EnemyState {
+  Patrol = "patrol",
+  Alert = "alert",
+  Chase = "chase",
+  Circle = "circle",
+  Attack = "attack",
+  Retreat = "retreat",
+  Search = "search",
+  Return = "return",
+}
+
+export enum EnemyType {
+  Scout = "scout",
+  Soldier = "soldier",
+  Brute = "brute",
+}
+
 export enum GameAnimationAction {
   TPose = "tpose",
   Walk = "walk",

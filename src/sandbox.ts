@@ -17,6 +17,8 @@ import { WaterManager } from "./managers/water-manager";
 import { IslandManager } from "./managers/island-manager";
 import { DashTrailManager } from "./managers/dash-trail-manager";
 import { CombatManager } from "./managers/combat-manager";
+import { AIManager } from "./managers/ai-manager";
+import { EnemyManager } from "./managers/enemy-manager";
 
 import {
   CAMERA_ASPECT_RATIO,
@@ -34,11 +36,13 @@ import { MapBoundsManager } from "@managers/map-bounds-manager";
 
 export class Sandbox {
   private abilityManager: Nullable<AbilityManager> = null;
+  private aiManager: Nullable<AIManager> = null;
   private camera = new THREE.PerspectiveCamera(CAMERA_FOV, CAMERA_ASPECT_RATIO, CAMERA_NEAR_VIEW, CAMERA_FAR_VIEW);
   private cameraManager: Nullable<CameraManager> = null;
   private combatManager: Nullable<CombatManager> = null;
   private dashTrailManager: Nullable<DashTrailManager> = null;
   private editorManager: Nullable<EditorManager> = null;
+  private enemyManager: Nullable<EnemyManager> = null;
   private fps = 0;
   private frame = 0;
   private glftLoader = new GLTFLoader();
@@ -96,7 +100,7 @@ export class Sandbox {
       this.terrain,
       this.terrainManager,
     );
-    this.editorManager = new EditorManager(this.scene, this.camera, this.terrain);
+    this.editorManager = new EditorManager(this.scene);
     this.lightManager = new LightManager(this.scene, this.mainPlayer);
     this.cameraManager = new CameraManager(
       this.camera,
@@ -112,6 +116,8 @@ export class Sandbox {
     this.waterManager = new WaterManager(this.scene);
     this.islandManager = new IslandManager(this.scene, this.island);
     this.toonManager = new ToonManager(this.scene);
+    this.enemyManager = new EnemyManager(this.scene, this.players, this.particleManager, this.terrainManager);
+    this.aiManager = new AIManager(this.players, this.enemyManager, this.abilityManager, this.terrainManager);
     this.combatManager = new CombatManager(
       this.scene,
       this.camera,
@@ -119,9 +125,12 @@ export class Sandbox {
       this.particleManager,
       this.terrainManager,
       this.abilityManager,
+      this.enemyManager,
     );
     await this.combatManager.init(this.glftLoader, this.mainPlayer);
+    await this.enemyManager.init(this.glftLoader, this.mainPlayer);
     this.particleManager.prewarm();
+    this.enemyManager.prewarm(this.renderer, this.camera);
     this.dashTrailManager.prewarm(this.renderer, this.camera);
     // Use of the Page Visibility API to avoid large time delta values when the app is inactive
     this.timer.connect(document);
@@ -137,8 +146,10 @@ export class Sandbox {
       this.editorManager!.update(delta, elapsed);
       this.cameraManager!.update(delta, elapsed);
       this.lightManager!.update(delta, elapsed);
+      this.aiManager!.update(delta, elapsed);
       this.objectMovementManager!.update(delta, elapsed);
       this.abilityManager!.update(delta, elapsed);
+      this.enemyManager!.update(delta, elapsed);
       this.particleManager!.update(delta, elapsed);
       this.waterManager!.update(delta, elapsed);
       this.islandManager!.update(delta, elapsed);
@@ -244,16 +255,14 @@ export class Sandbox {
     const x = PLAYER_SANDBOX_INITIAL_POSITION_X;
     const z = PLAYER_SANDBOX_INITIAL_POSITION_Z;
 
-    this.mainPlayer.cancelSwordAttack();
-    this.mainPlayer.isDashing = false;
-    this.mainPlayer.isMoving = false;
-    this.mainPlayer.targetPosition = null;
+    this.mainPlayer.revive();
     this.mainPlayer.setPosition(x, this.terrainManager.getHeightAt(x, z, PLAYER_SANDBOX_INITIAL_POSITION_Y), z);
   }
 
   private publishDebugState(delta: number): void {
     assert(this.abilityManager, "abilityManager");
     assert(this.combatManager, "combatManager");
+    assert(this.enemyManager, "enemyManager");
     assert(this.particleManager, "particleManager");
 
     const instantFps = delta > 0 ? 1 / delta : 0;
@@ -279,6 +288,8 @@ export class Sandbox {
             attacking: this.mainPlayer.isAttacking,
             combo: this.mainPlayer.comboStep,
             dashing: this.mainPlayer.isDashing,
+            dead: this.mainPlayer.dead,
+            health: this.mainPlayer.health,
             moving: this.mainPlayer.isMoving,
             position: this.mainPlayer.mesh.position.toArray() as [number, number, number],
             running: this.mainPlayer.isRunning,
@@ -296,6 +307,7 @@ export class Sandbox {
         slashes: this.abilityManager.getActiveSlashCount(),
       },
       combat: this.combatManager.getStats(),
+      enemies: this.enemyManager.getStats(),
     });
   }
 }
