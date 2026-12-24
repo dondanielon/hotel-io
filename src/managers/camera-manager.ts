@@ -1,8 +1,10 @@
 import * as THREE from "three/webgpu";
-import { Player } from "@objects/player";
-import { CameraStore, GameStore } from "@shared/stores";
-import { CameraSettings, CameraToneMapping } from "@shared/types";
-import { CAMERA_SHAKE_EVENT, SETTING_SANDBOX_MAIN_CANVAS_ID } from "@shared/constants";
+import { CAMERA_SHAKE_EVENT } from "@config/camera";
+import { SETTING_SANDBOX_MAIN_CANVAS_ID } from "@config/ui";
+import { Player } from "@entities/player";
+import type { CameraToneMapping } from "@root/types/camera";
+import { CameraSettings, CameraStore } from "@stores/camera-store";
+import { GameStore } from "@stores/game-store";
 
 const TONE_MAPPINGS: Record<CameraToneMapping, THREE.ToneMapping> = {
   aces: THREE.ACESFilmicToneMapping,

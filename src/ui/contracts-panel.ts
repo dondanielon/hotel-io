@@ -1,7 +1,6 @@
 import htmlTemplate from "./contracts-panel.html?raw";
-import baseCss from "./float-panel.css?raw";
 import cssTemplate from "./contracts-panel.css?raw";
-import { makeDraggable } from "@ui/draggable";
+import { FloatingPanel } from "@ui/floating-panel";
 
 const factionMeta: Record<string, { name: string; color: string }> = {
   vulcan: { name: "Vulcan", color: "oklch(0.66 0.27 18)" },
@@ -67,33 +66,16 @@ const contractsData: Contract[] = [
   },
 ];
 
-export class UIContractsPanel extends HTMLElement {
+export class UIContractsPanel extends FloatingPanel {
   private activeFaction = "all";
 
   constructor() {
-    super();
-    this.attachShadow({ mode: "open" });
+    super({ css: cssTemplate, height: 620, html: htmlTemplate, width: 1080 });
   }
 
-  connectedCallback(): void {
-    this.render();
-    this.centerPanel(1080, 620);
-    this.setupDraggable();
+  protected onMount(): void {
     this.setupInteractions();
     this.renderContracts();
-  }
-
-  private centerPanel(width: number, height: number): void {
-    const panel = this.shadowRoot?.querySelector<HTMLElement>(".float-panel");
-    if (!panel) return;
-    panel.style.left = `${Math.round(window.innerWidth / 2 - width / 2)}px`;
-    panel.style.top = `${Math.round(window.innerHeight / 2 - height / 2)}px`;
-  }
-
-  private setupDraggable(): void {
-    const panel = this.shadowRoot?.querySelector<HTMLElement>(".float-panel");
-    const header = this.shadowRoot?.querySelector<HTMLElement>(".fp-head");
-    if (panel && header) makeDraggable(panel, header);
   }
 
   private setupInteractions(): void {
@@ -155,16 +137,5 @@ export class UIContractsPanel extends HTMLElement {
           </div>
         </div>`;
     }).join("");
-  }
-
-  private render(): void {
-    if (!this.shadowRoot) return;
-
-    this.shadowRoot.innerHTML = `
-      <style>${baseCss}${cssTemplate}</style>
-      ${htmlTemplate}
-    `;
-
-    this.shadowRoot.querySelector("#close")?.addEventListener("click", () => this.remove());
   }
 }

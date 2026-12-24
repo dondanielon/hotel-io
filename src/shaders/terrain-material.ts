@@ -14,7 +14,7 @@ import {
   vertexColor,
 } from "three/tsl";
 import { createToonMaterial } from "@shaders/toon-material";
-import { ISLAND_GRASS_WIND_STRENGTH } from "@shared/constants";
+import { ISLAND_GRASS_WIND_STRENGTH } from "@config/island";
 
 export type GrassMaterial = {
   material: THREE.MeshToonNodeMaterial;

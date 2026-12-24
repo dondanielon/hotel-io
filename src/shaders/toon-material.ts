@@ -1,8 +1,7 @@
 import * as THREE from "three/webgpu";
 import { cameraPosition, color, float, normalWorld, positionWorld, smoothstep, uniform, vec3 } from "three/tsl";
-
+import { LIGHT_SUN_DIRECTION } from "@config/light";
 import {
-  LIGHT_SUN_DIRECTION,
   TOON_BAND_SOFTNESS,
   TOON_GRADIENT_RESOLUTION,
   TOON_RIM_COLOR,
@@ -10,7 +9,7 @@ import {
   TOON_RIM_STRENGTH,
   TOON_SHADE_STEPS,
   TOON_SHADOW_TINT,
-} from "@shared/constants";
+} from "@config/toon";
 
 const gradientCache = new Map<string, THREE.DataTexture>();
 

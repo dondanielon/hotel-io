@@ -1,21 +1,21 @@
 import * as THREE from "three/webgpu";
 import { color, normalView, uniform } from "three/tsl";
 import { clone as cloneSkeleton } from "three/examples/jsm/utils/SkeletonUtils.js";
-import { FootFlame } from "@objects/foot-flame";
-import { Player } from "@objects/player";
 import { ParticleManager } from "@managers/particle-manager";
-import { ParticleStyle } from "@shared/enums";
-import { PlayerStore } from "@shared/stores";
-import { findBoneByName } from "@shared/utils";
 import {
   DASH_FIRE_CORE_COLOR,
   DASH_FIRE_FEET,
   DASH_FIRE_MID_COLOR,
   DASH_GHOST_POOL,
   DASH_SMOKE_COLORS,
-  SLASH_DUST_LAND_COLORS,
-  TOON_SKIP_LAYER,
-} from "@shared/constants";
+} from "@config/dash";
+import { SLASH_DUST_LAND_COLORS } from "@config/skillshot";
+import { TOON_SKIP_LAYER } from "@config/toon";
+import { Player } from "@entities/player";
+import { ParticleStyle } from "@root/types/enums";
+import { PlayerStore } from "@stores/player-store";
+import { collectBones, findBoneByName } from "@utils/bones";
+import { FootFlame } from "@vfx/foot-flame";
 
 type Ghost = {
   age: number;
@@ -37,14 +37,6 @@ type DashTrail = {
   last: THREE.Vector3;
   next: number;
   travel: number;
-};
-
-const collectBones = (root: THREE.Object3D): THREE.Bone[] => {
-  const bones: THREE.Bone[] = [];
-  root.traverse((child) => {
-    if (child instanceof THREE.Bone) bones.push(child);
-  });
-  return bones;
 };
 
 export class DashTrailManager {

@@ -15,11 +15,15 @@ export default defineConfig(({ mode }) => {
     resolve: {
       alias: {
         "@root": "/src",
-        "@objects": "/src/objects",
-        "@shaders": "/src/shaders",
-        "@shared": "/src/shared",
-        "@ui": "/src/ui",
+        "@config": "/src/config",
+        "@core": "/src/core",
+        "@entities": "/src/entities",
         "@managers": "/src/managers",
+        "@shaders": "/src/shaders",
+        "@stores": "/src/stores",
+        "@ui": "/src/ui",
+        "@utils": "/src/utils",
+        "@vfx": "/src/vfx",
       },
     },
     // Expose env variables to the client

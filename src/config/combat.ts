@@ -1,0 +1,21 @@
+import * as THREE from "three/webgpu";
+
+export const COMBAT_ARM_DROP = THREE.MathUtils.degToRad(72);
+export const COMBAT_CRESCENT_ACTIVE = 0.75;
+export const COMBAT_CRESCENT_SAMPLES = 9;
+export const COMBAT_DAMAGE_NUMBER_LIFETIME = 0.9;
+export const COMBAT_DAMAGE_NUMBER_RISE = 46;
+export const COMBAT_DPS_WINDOW = 5;
+export const COMBAT_DUMMY_FALL_ANGLE = 1.35;
+export const COMBAT_DUMMY_FLASH_TIME = 0.14;
+export const COMBAT_DUMMY_LAYOUT_CENTER = [3, 7.5] as const;
+export const COMBAT_DUMMY_LAYOUT_SPACING = 2.6;
+export const COMBAT_DUMMY_MODEL = "/models/characters/red_bot.glb";
+export const COMBAT_DUMMY_SPRING_DAMPING = 7;
+export const COMBAT_DUMMY_SPRING_STIFFNESS = 80;
+export const COMBAT_HEALTH_BAR_CHIP_DELAY = 0.35;
+export const COMBAT_HEALTH_BAR_CHIP_SPEED = 0.9;
+export const COMBAT_HEALTH_BAR_OFFSET = 0.3;
+export const COMBAT_HEALTH_BAR_TICK = 100;
+export const COMBAT_MELEE_HIT_PROGRESS = 0.35;
+export const COMBAT_RESET_EVENT = "combat-reset";

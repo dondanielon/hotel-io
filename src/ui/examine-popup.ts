@@ -1,7 +1,6 @@
 import htmlTemplate from "./examine-popup.html?raw";
-import baseCss from "./float-panel.css?raw";
 import cssTemplate from "./examine-popup.css?raw";
-import { makeDraggable } from "@ui/draggable";
+import { FloatingPanel } from "@ui/floating-panel";
 
 const objectData: Record<string, {
   name: string; rarity: string; rarityLabel: string; desc: string;
@@ -63,36 +62,17 @@ export interface ExamineTarget {
   color?: string;
 }
 
-export class UIExaminePopup extends HTMLElement {
+export class UIExaminePopup extends FloatingPanel {
   private target: ExamineTarget | null = null;
 
   constructor() {
-    super();
-    this.attachShadow({ mode: "open" });
-  }
-
-  connectedCallback(): void {
-    this.render();
-    this.setupDraggable();
+    super({ css: cssTemplate, html: htmlTemplate });
   }
 
   public setTarget(target: ExamineTarget): void {
     this.target = target;
     this.renderContent();
-
-    const panel = this.shadowRoot?.querySelector<HTMLElement>("#float-panel");
-    if (panel) {
-      const w = target.kind === "object" ? 480 : 480;
-      const h = target.kind === "object" ? 380 : 480;
-      panel.style.left = `${Math.round(window.innerWidth / 2 - w / 2)}px`;
-      panel.style.top = `${Math.round(window.innerHeight / 2 - h / 2)}px`;
-    }
-  }
-
-  private setupDraggable(): void {
-    const panel = this.shadowRoot?.querySelector<HTMLElement>("#float-panel");
-    const header = this.shadowRoot?.querySelector<HTMLElement>("#fp-head");
-    if (panel && header) makeDraggable(panel, header);
+    this.centerPanel(480, target.kind === "object" ? 380 : 480);
   }
 
   private renderContent(): void {
@@ -188,16 +168,5 @@ export class UIExaminePopup extends HTMLElement {
           <button class="btn ghost" style="flex: 1">Trade</button>
         </div>
       </div>`;
-  }
-
-  private render(): void {
-    if (!this.shadowRoot) return;
-
-    this.shadowRoot.innerHTML = `
-      <style>${baseCss}${cssTemplate}</style>
-      ${htmlTemplate}
-    `;
-
-    this.shadowRoot.querySelector("#close")?.addEventListener("click", () => this.remove());
   }
 }

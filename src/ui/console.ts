@@ -1,11 +1,12 @@
 import htmlTemplate from "./console.html?raw";
 import cssTemplate from "./console.css?raw";
-import { Box } from "@root/objects/box";
-import { GameStore } from "@root/shared/stores";
-import { GameObject } from "@root/objects/game-object";
-import { Action } from "@root/shared/enums";
-import { Cylinder } from "@root/objects/cylinder";
-import { handleActiveInput, removeOrAppendConsole, setDebugMode } from "@root/shared/utils";
+import { Box } from "@entities/box";
+import { Cylinder } from "@entities/cylinder";
+import { GameObject } from "@entities/game-object";
+import { Action } from "@root/types/enums";
+import { GameStore } from "@stores/game-store";
+import { removeOrAppendConsole, setDebugMode } from "@ui/ui-actions";
+import { handleActiveInput } from "@utils/dom";
 
 const LOCAL_STORAGE_COMMAND_HISTORY_KEY = "console-command-history";
 const LOCAL_STORAGE_OUTPUT_KEY = "console-output";

@@ -16,8 +16,8 @@ import {
   vec4,
 } from "three/tsl";
 import type { ShaderNodeObject } from "three/tsl";
-import { ParticleShape } from "@shared/enums";
-import { PARTICLE_INK_COLOR, PARTICLE_INK_WIDTH } from "@shared/constants";
+import { PARTICLE_INK_COLOR, PARTICLE_INK_WIDTH } from "@config/particles";
+import { ParticleShape } from "@root/types/enums";
 
 export type ParticleAttributes = {
   color: THREE.InstancedBufferAttribute;

@@ -18,9 +18,8 @@ import {
   vec2,
   vec3,
 } from "three/tsl";
-
+import { LIGHT_SUN_DIRECTION } from "@config/light";
 import {
-  LIGHT_SUN_DIRECTION,
   OCEAN_DEEP_COLOR,
   OCEAN_FOAM_COLOR,
   OCEAN_FOAM_DEPTH,
@@ -29,8 +28,8 @@ import {
   OCEAN_SHALLOW_OPACITY,
   OCEAN_SPECULAR_POWER,
   OCEAN_WAVES,
-  SKY_HORIZON_COLOR,
-} from "@shared/constants";
+} from "@config/ocean";
+import { SKY_HORIZON_COLOR } from "@config/sky";
 
 export type OceanMaterial = {
   material: THREE.NodeMaterial;

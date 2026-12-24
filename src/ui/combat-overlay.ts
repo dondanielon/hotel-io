@@ -6,8 +6,8 @@ import {
   COMBAT_HEALTH_BAR_CHIP_SPEED,
   COMBAT_HEALTH_BAR_OFFSET,
   COMBAT_HEALTH_BAR_TICK,
-} from "@shared/constants";
-import { CombatSettings } from "@shared/types";
+} from "@config/combat";
+import { CombatSettings } from "@stores/combat-store";
 
 export type HealthTarget = {
   dead: boolean;

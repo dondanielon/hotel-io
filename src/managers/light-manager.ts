@@ -1,7 +1,5 @@
 import * as THREE from "three/webgpu";
-import { Player } from "@objects/player";
 import { createSkyMaterial } from "@shaders/sky-material";
-
 import {
   LIGHT_AMBIENT_COLOR,
   LIGHT_AMBIENT_INTENSITY,
@@ -12,19 +10,17 @@ import {
   LIGHT_SUN_DIRECTION,
   LIGHT_SUN_DISTANCE,
   LIGHT_SUN_INTENSITY,
-  SCENE_BACKGROUND_COLOR,
-  SCENE_FOG_COLOR,
-  SCENE_FOG_FAR,
-  SCENE_FOG_NEAR,
   SHADOW_AREA_RADIUS,
   SHADOW_BIAS,
   SHADOW_CAMERA_FAR,
   SHADOW_CAMERA_NEAR,
   SHADOW_MAP_SIZE,
   SHADOW_NORMAL_BIAS,
-  SKY_RADIUS,
-  TOON_SKIP_LAYER,
-} from "@shared/constants";
+} from "@config/light";
+import { SCENE_BACKGROUND_COLOR, SCENE_FOG_COLOR, SCENE_FOG_FAR, SCENE_FOG_NEAR } from "@config/scene";
+import { SKY_RADIUS } from "@config/sky";
+import { TOON_SKIP_LAYER } from "@config/toon";
+import { Player } from "@entities/player";
 
 export class LightManager {
   private sunLight: THREE.DirectionalLight;

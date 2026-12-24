@@ -1,14 +1,5 @@
-import { StoreManager } from "@managers/store-manager";
-
-type KeysOfType<T, V> = { [K in keyof T]: T[K] extends V ? K : never }[keyof T];
-
-export type SettingsField<T> =
-  | { key: KeysOfType<T, number>; label: string; max: number; min: number; step: number; type: "range" }
-  | { key: KeysOfType<T, number>; label: string; type: "color" }
-  | { key: KeysOfType<T, boolean>; label: string; type: "toggle" }
-  | { key: KeysOfType<T, string>; label: string; options: string[]; type: "select" };
-
-export type SettingsGroup<T> = { fields: SettingsField<T>[]; title: string };
+import { SettingsStore } from "@core/settings";
+import type { SettingsField, SettingsGroup } from "@root/types/settings";
 
 type SettingsControl<T> = { field: SettingsField<T>; inputs: Array<HTMLInputElement | HTMLSelectElement> };
 
@@ -18,13 +9,10 @@ export class SettingsEditor<T extends object> {
   private controls: SettingsControl<T>[] = [];
   private unsubscribe: () => void;
 
-  constructor(
-    private store: StoreManager<T>,
-    groups: SettingsGroup<T>[],
-  ) {
+  constructor(private store: SettingsStore<T>) {
     this.element = document.createElement("div");
     this.element.className = "settings";
-    this.element.replaceChildren(...groups.map((group) => this.createGroup(group)));
+    this.element.replaceChildren(...store.groups.map((group) => this.createGroup(group)));
     this.sync(store.getState());
     this.unsubscribe = store.subscribe((state) => this.sync(state));
   }

@@ -1,34 +1,27 @@
 import * as THREE from "three/webgpu";
 import { GLTFLoader } from "three/examples/jsm/Addons.js";
 import { clone as cloneSkeleton } from "three/examples/jsm/utils/SkeletonUtils.js";
-import { Enemy } from "@objects/enemy";
-import { Player } from "@objects/player";
 import { ParticleManager } from "@managers/particle-manager";
 import { TerrainManager } from "@managers/terrain-manager";
-import { BotTemplate, loadBotTemplate } from "@shared/bot-template";
-import { EnemyAction, EnemyCueType, EnemyState, EnemyType, ParticleStyle } from "@shared/enums";
-import { AIStore, CombatStore, EnemyStores } from "@shared/stores";
-import { AISettings, EnemySettings, EnemyStats } from "@shared/types";
-import { calculatePlayerRotationY } from "@shared/utils";
 import {
-  COLLISION_RADIUS_PLAYER,
   ENEMY_IMPACT_PROGRESS,
   ENEMY_KNOCKBACK_DAMPING,
   ENEMY_PUSH_SPEED,
   ENEMY_RESET_EVENT,
   ENEMY_TYPES,
-  SLASH_DUST_LAND_COLORS,
-} from "@shared/constants";
-
-export type EnemyStrike = {
-  arc: number;
-  damage: number;
-  direction: THREE.Vector3;
-  knockback: number;
-  origin: THREE.Vector3;
-  owner: Enemy;
-  range: number;
-};
+} from "@config/enemy";
+import { COLLISION_RADIUS_PLAYER } from "@config/player";
+import { SLASH_DUST_LAND_COLORS } from "@config/skillshot";
+import { Enemy } from "@entities/enemy";
+import { Player } from "@entities/player";
+import type { EnemyStrike } from "@root/types/combat";
+import type { EnemyStats } from "@root/types/enemy";
+import { EnemyAction, EnemyCueType, EnemyState, EnemyType, ParticleStyle } from "@root/types/enums";
+import { AISettings, AIStore } from "@stores/ai-store";
+import { CombatStore } from "@stores/combat-store";
+import { EnemySettings, EnemyStores } from "@stores/enemy-stores";
+import { BotTemplate, loadBotTemplate } from "@utils/bot-template";
+import { calculatePlayerRotationY } from "@utils/math";
 
 export type EnemyCue = { enemy: Enemy; type: EnemyCueType };
 

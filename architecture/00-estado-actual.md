@@ -16,26 +16,18 @@ documentos partan de la realidad y no de una pizarra en blanco.
 
 ```
 src/
-  main.ts                 # registra web components + arranca Sandbox
-  sandbox.ts              # dueño del render loop, escena, cámara, luces, terreno, players
-  objects/
-    game-object.ts        # base: { mesh, name, getPosition() }
-    player.ts             # Player extends GameObject (id, speed, dash, targetPosition…)
-    box.ts / cylinder.ts  # primitivas para colocar en el editor
-  managers/
-    input-manager.ts      # clicks/teclas → mueve/dashea al player local
-    object-movement-manager.ts  # lerp de movimiento y dash (CLIENTE manda)
-    camera-manager.ts     # cámara sigue al player
-    editor-manager.ts     # selección/colocación de objetos
-    store-manager.ts      # StoreManager<T> genérico (pub/sub)
-  shared/
-    constants.ts          # cámara, colisión, input, player, terreno, tags de UI
-    enums.ts              # Action, CollisionLayer, CollisionShape2D, GameAnimationAction, KeyPressed
-    stores.ts             # GameStore, ConsoleStore
-    types.ts              # GameState, ConsoleState, PlayerAnimations
-    utils.ts              # assert, raycast helpers, etc.
-  ui/                     # web components implementados (chat, inventory, contracts, store…)
-    concept/              # mockups React v2: la VISIÓN del producto (no se ejecuta)
+  main.ts       # registra web components + arranca Sandbox
+  sandbox.ts    # dueño del render loop, escena, cámara, terreno, players
+  core/         # genérico: StoreManager (pub/sub), SettingsStore + defineSettings
+  config/       # constantes por dominio (player, combat, enemy, camera, island, water…)
+  types/        # types compartidos por dominio + enums.ts
+  stores/       # GameStore, DebugStore y los settings (player, camera, combat, ai, enemies)
+  entities/     # GameObject, Player, Enemy, TrainingDummy, armas, isla, primitivas
+  vfx/          # estelas, ondas, fuego del dash, telegraphs
+  managers/     # sistemas por frame: update(delta, elapsed)
+  shaders/      # materiales TSL
+  utils/        # math, bones, dom, geometry, noise, loaders de mixamo y bots
+  ui/           # web components, carpeta plana (FloatingPanel es la base de los paneles)
 ```
 
 ## Cómo funciona hoy el ciclo de juego

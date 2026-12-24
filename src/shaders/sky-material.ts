@@ -1,6 +1,7 @@
 import * as THREE from "three/webgpu";
 import { color, mix, positionLocal, vec3 } from "three/tsl";
-import { LIGHT_SUN_DIRECTION, SKY_HORIZON_COLOR, SKY_SUN_GLOW_COLOR, SKY_ZENITH_COLOR } from "@shared/constants";
+import { LIGHT_SUN_DIRECTION } from "@config/light";
+import { SKY_HORIZON_COLOR, SKY_SUN_GLOW_COLOR, SKY_ZENITH_COLOR } from "@config/sky";
 
 export function createSkyMaterial(): THREE.NodeMaterial {
   const material = new THREE.NodeMaterial();

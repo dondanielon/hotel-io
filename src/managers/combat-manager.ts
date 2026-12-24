@@ -1,22 +1,12 @@
 import * as THREE from "three/webgpu";
 import { GLTFLoader } from "three/examples/jsm/Addons.js";
 import { clone as cloneSkeleton } from "three/examples/jsm/utils/SkeletonUtils.js";
-import { Player } from "@objects/player";
-import { CombatBody } from "@objects/combat-body";
-import { SaberCrescent } from "@objects/saber-crescent";
-import { TrainingDummy } from "@objects/training-dummy";
 import { AbilityManager } from "@managers/ability-manager";
-import { EnemyManager, EnemyStrike } from "@managers/enemy-manager";
 import { ParticleManager } from "@managers/particle-manager";
 import { TerrainManager } from "@managers/terrain-manager";
 import { CombatOverlay } from "@ui/combat-overlay";
-import { BotTemplate, loadBotTemplate } from "@shared/bot-template";
-import { AttackType, EnemyCueType, ParticleStyle } from "@shared/enums";
-import { CombatStore, PlayerStore } from "@shared/stores";
-import { CombatSettings, CombatStats } from "@shared/types";
+import { CAMERA_SHAKE_EVENT } from "@config/camera";
 import {
-  CAMERA_SHAKE_EVENT,
-  COLLISION_RADIUS_PLAYER,
   COMBAT_CRESCENT_ACTIVE,
   COMBAT_CRESCENT_SAMPLES,
   COMBAT_DPS_WINDOW,
@@ -26,11 +16,24 @@ import {
   COMBAT_HEALTH_BAR_OFFSET,
   COMBAT_MELEE_HIT_PROGRESS,
   COMBAT_RESET_EVENT,
+} from "@config/combat";
+import {
+  COLLISION_RADIUS_PLAYER,
   PLAYER_HURT_COLOR,
   PLAYER_RESPAWN_EVENT,
   PLAYER_SANDBOX_INITIAL_POSITION_X,
   PLAYER_SANDBOX_INITIAL_POSITION_Z,
-} from "@shared/constants";
+} from "@config/player";
+import { CombatBody } from "@entities/combat-body";
+import { Player } from "@entities/player";
+import { TrainingDummy } from "@entities/training-dummy";
+import { EnemyManager } from "@managers/enemy-manager";
+import type { CombatStats, EnemyStrike } from "@root/types/combat";
+import { AttackType, EnemyCueType, ParticleStyle } from "@root/types/enums";
+import { CombatSettings, CombatStore } from "@stores/combat-store";
+import { PlayerStore } from "@stores/player-store";
+import { BotTemplate, loadBotTemplate } from "@utils/bot-template";
+import { SaberCrescent } from "@vfx/saber-crescent";
 
 type MeleeSwing = { hits: Set<CombatBody>; key: string };
 

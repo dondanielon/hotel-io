@@ -1,6 +1,6 @@
 import * as THREE from "three/webgpu";
-import { TERRAIN_RAY_DISTANCE } from "@shared/constants";
-import { TerrainBoundaryPoint } from "@shared/types";
+import { TERRAIN_RAY_DISTANCE } from "@config/island";
+import type { TerrainBoundaryPoint } from "@root/types/terrain";
 
 export type TerrainSample = {
   point: THREE.Vector3;

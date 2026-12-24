@@ -1,8 +1,10 @@
 import * as THREE from "three/webgpu";
-import { SandboxIsland } from "@objects/sandbox-island";
 import { createOceanMaterial, OceanMaterial } from "@shaders/ocean-material";
-import { createRadialGrid } from "@shared/geometry";
-import { ISLAND_SIZE, OCEAN_RADIAL_SEGMENTS, OCEAN_RADIUS, TOON_SKIP_LAYER } from "@shared/constants";
+import { ISLAND_SIZE } from "@config/island";
+import { OCEAN_RADIAL_SEGMENTS, OCEAN_RADIUS } from "@config/ocean";
+import { TOON_SKIP_LAYER } from "@config/toon";
+import { SandboxIsland } from "@entities/sandbox-island";
+import { createRadialGrid } from "@utils/geometry";
 
 export class IslandManager {
   private ocean: OceanMaterial;

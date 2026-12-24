@@ -1,13 +1,16 @@
 import * as THREE from "three/webgpu";
-import { Enemy } from "@objects/enemy";
-import { Player } from "@objects/player";
 import { AbilityManager } from "@managers/ability-manager";
 import { EnemyManager } from "@managers/enemy-manager";
 import { TerrainManager } from "@managers/terrain-manager";
-import { AttackType, EnemyAction, EnemyCueType, EnemyState } from "@shared/enums";
-import { AIStore, CombatStore, PlayerStore } from "@shared/stores";
-import { AISettings, EnemySettings } from "@shared/types";
-import { AI_PERCEPTION_INTERVAL, AI_SIGHT_HEIGHT, AI_SIGHT_SAMPLES, COLLISION_RADIUS_PLAYER } from "@shared/constants";
+import { AI_PERCEPTION_INTERVAL, AI_SIGHT_HEIGHT, AI_SIGHT_SAMPLES } from "@config/ai";
+import { COLLISION_RADIUS_PLAYER } from "@config/player";
+import { Enemy } from "@entities/enemy";
+import { Player } from "@entities/player";
+import { AttackType, EnemyAction, EnemyCueType, EnemyState } from "@root/types/enums";
+import { AISettings, AIStore } from "@stores/ai-store";
+import { CombatStore } from "@stores/combat-store";
+import { EnemySettings } from "@stores/enemy-stores";
+import { PlayerStore } from "@stores/player-store";
 
 type PlayerTrack = {
   combo: object | null;

@@ -17,9 +17,8 @@ import {
   varying,
   vec3,
 } from "three/tsl";
-
+import { LIGHT_SUN_DIRECTION } from "@config/light";
 import {
-  LIGHT_SUN_DIRECTION,
   WATER_CREST_FOAM_THRESHOLD,
   WATER_DEEP_COLOR,
   WATER_DEPTH_FADE,
@@ -39,7 +38,7 @@ import {
   WATER_SPECULAR_EDGE,
   WATER_SPECULAR_POWER,
   WATER_WAVES,
-} from "@shared/constants";
+} from "@config/water";
 
 export const SHORE_ATTRIBUTE = "shore";
 

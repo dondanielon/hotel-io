@@ -1,0 +1,5 @@
+export const INPUT_POINTER_COLOR = 0x00ff00;
+export const INPUT_POINTER_DURATION = 1;
+export const INPUT_POINTER_OFFSET = 0.05;
+export const INPUT_POINTER_RADIUS = 0.075;
+export const INPUT_POINTER_SEGMENTS = 15;

@@ -18,11 +18,15 @@
     "esModuleInterop": true,
     "paths": {
       "@root/*": ["./src/*"],
-      "@objects/*": ["./src/objects/*"],
+      "@config/*": ["./src/config/*"],
+      "@core/*": ["./src/core/*"],
+      "@entities/*": ["./src/entities/*"],
+      "@managers/*": ["./src/managers/*"],
       "@shaders/*": ["./src/shaders/*"],
-      "@shared/*": ["./src/shared/*"],
+      "@stores/*": ["./src/stores/*"],
       "@ui/*": ["./src/ui/*"],
-      "@managers/*": ["./src/managers/*"]
+      "@utils/*": ["./src/utils/*"],
+      "@vfx/*": ["./src/vfx/*"]
     },
   },
   "include": ["src", "vite-env.d.ts"]

@@ -1,7 +1,8 @@
 import * as THREE from "three/webgpu";
 import { createParticleMaterial } from "@shaders/particle-material";
-import { ParticleStyle } from "@shared/enums";
-import { PARTICLE_FADE_IN, PARTICLE_STYLES, TOON_SKIP_LAYER } from "@shared/constants";
+import { PARTICLE_FADE_IN, PARTICLE_STYLES } from "@config/particles";
+import { TOON_SKIP_LAYER } from "@config/toon";
+import { ParticleStyle } from "@root/types/enums";
 
 export type ParticleBurst = {
   color?: THREE.ColorRepresentation | THREE.ColorRepresentation[];

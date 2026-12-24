@@ -1,0 +1,11 @@
+export const GROUND_WAVE_ACROSS_SAMPLES = 5;
+export const GROUND_WAVE_CREST = 0.65;
+export const GROUND_WAVE_SEGMENTS_ACROSS = 16;
+export const GROUND_WAVE_SEGMENTS_ALONG = 14;
+export const SKILLSHOT_SPAWN_FORWARD = 0.5;
+export const SKILLSHOT_TELEGRAPH_LIFT = 0.04;
+export const SKILLSHOT_TELEGRAPH_SEGMENTS = 48;
+export const SLASH_DUST_LAND_COLORS = [0xe9dcbc, 0xd8cba6];
+export const SLASH_DUST_WATER_COLORS = [0xffffff, 0xd9f4ff];
+export const SLASH_RADIAL_SEGMENTS = 48;
+export const SLASH_WATER_LEVEL = 0;

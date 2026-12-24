@@ -1,37 +1,36 @@
 import * as THREE from "three/webgpu";
 import { GLTFLoader } from "three/examples/jsm/Addons.js";
-import { assert, handleActiveInput, printInfoMessage } from "@shared/utils";
-import { GameStore, DebugStore } from "@shared/stores";
-import { Player } from "@objects/player";
-import { SandboxIsland } from "@objects/sandbox-island";
 import { InputManager } from "@managers/input-manager";
-import { CameraManager } from "./managers/camera-manager";
-import { LightManager } from "./managers/light-manager";
-import { ObjectMovementManager } from "./managers/object-movement-manager";
-import { TerrainManager } from "./managers/terrain-manager";
-import { AbilityManager } from "./managers/ability-manager";
-import { ParticleManager } from "./managers/particle-manager";
-import { ToonManager } from "./managers/toon-manager";
-import { WaterManager } from "./managers/water-manager";
-import { IslandManager } from "./managers/island-manager";
-import { DashTrailManager } from "./managers/dash-trail-manager";
-import { CombatManager } from "./managers/combat-manager";
-import { AIManager } from "./managers/ai-manager";
-import { EnemyManager } from "./managers/enemy-manager";
-
+import { CameraManager } from "@managers/camera-manager";
+import { LightManager } from "@managers/light-manager";
+import { ObjectMovementManager } from "@managers/object-movement-manager";
+import { TerrainManager } from "@managers/terrain-manager";
+import { AbilityManager } from "@managers/ability-manager";
+import { ParticleManager } from "@managers/particle-manager";
+import { ToonManager } from "@managers/toon-manager";
+import { WaterManager } from "@managers/water-manager";
+import { IslandManager } from "@managers/island-manager";
+import { DashTrailManager } from "@managers/dash-trail-manager";
+import { CombatManager } from "@managers/combat-manager";
+import { AIManager } from "@managers/ai-manager";
+import { EnemyManager } from "@managers/enemy-manager";
+import { MapBoundsManager } from "@managers/map-bounds-manager";
+import { CAMERA_ASPECT_RATIO, CAMERA_FAR_VIEW, CAMERA_FOV, CAMERA_NEAR_VIEW } from "@config/camera";
 import {
-  CAMERA_ASPECT_RATIO,
-  CAMERA_FAR_VIEW,
-  CAMERA_FOV,
-  CAMERA_NEAR_VIEW,
   PLAYER_RESPAWN_EVENT,
   PLAYER_SANDBOX_INITIAL_POSITION_X,
   PLAYER_SANDBOX_INITIAL_POSITION_Y,
   PLAYER_SANDBOX_INITIAL_POSITION_Z,
-  SETTING_SANDBOX_MAIN_CANVAS_ID,
-} from "@shared/constants";
-import { Nullable } from "./shared/types";
-import { MapBoundsManager } from "@managers/map-bounds-manager";
+} from "@config/player";
+import { SETTING_SANDBOX_MAIN_CANVAS_ID } from "@config/ui";
+import { Player } from "@entities/player";
+import { SandboxIsland } from "@entities/sandbox-island";
+import type { Nullable } from "@root/types/common";
+import { DebugStore } from "@stores/debug-store";
+import { GameStore } from "@stores/game-store";
+import { assert } from "@utils/assert";
+import { printInfoMessage } from "@utils/banner";
+import { handleActiveInput } from "@utils/dom";
 
 export class Sandbox {
   private abilityManager: Nullable<AbilityManager> = null;

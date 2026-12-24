@@ -1,409 +1,26 @@
 import * as THREE from "three/webgpu";
-import { StoreManager } from "@managers/store-manager";
-import { AIStore, CameraStore, CombatStore, DEFAULT_CAMERA_SETTINGS, DEFAULT_COMBAT_SETTINGS, DEFAULT_PLAYER_SETTINGS, DebugStore, EnemyStores, GameStore, PlayerStore } from "@shared/stores";
-import { AISettings, BoundaryDisplayMode, CameraSettings, CombatSettings, DebugState, EnemySettings, PlayerSettings, TerrainBoundaryPoint } from "@shared/types";
-import { EnemyType } from "@shared/enums";
-import { handleActiveInput, setDebugMode } from "@shared/utils";
-import { AI_DEFAULTS, CAMERA_SHAKE_EVENT, COMBAT_RESET_EVENT, ENEMY_RESET_EVENT, ENEMY_TYPES, PLAYER_RESPAWN_EVENT } from "@shared/constants";
-import { SettingsEditor, SettingsGroup } from "@ui/settings-editor";
+import { CAMERA_SHAKE_EVENT } from "@config/camera";
+import { COMBAT_RESET_EVENT } from "@config/combat";
+import { ENEMY_RESET_EVENT, ENEMY_TYPES } from "@config/enemy";
+import { PLAYER_RESPAWN_EVENT } from "@config/player";
+import { StoreManager } from "@core/store-manager";
+import type { DebugState } from "@root/types/debug";
+import { EnemyType } from "@root/types/enums";
+import type { BoundaryDisplayMode, TerrainBoundaryPoint } from "@root/types/terrain";
+import { AIStore } from "@stores/ai-store";
+import { CameraStore } from "@stores/camera-store";
+import { CombatStore } from "@stores/combat-store";
+import { DebugStore } from "@stores/debug-store";
+import { EnemyStores } from "@stores/enemy-stores";
+import { GameStore } from "@stores/game-store";
+import { PlayerStore } from "@stores/player-store";
+import { SettingsEditor } from "@ui/settings-editor";
+import { setDebugMode } from "@ui/ui-actions";
+import { handleActiveInput } from "@utils/dom";
 
 type DebugTab = "status" | "camera" | "player" | "combat" | "enemies" | "terrain";
 
 type EnemySection = EnemyType | "ai";
-
-const CAMERA_GROUPS: SettingsGroup<CameraSettings>[] = [
-  {
-    title: "Lens",
-    fields: [
-      { key: "fov", label: "Field of view (°)", max: 120, min: 10, step: 1, type: "range" },
-      { key: "zoom", label: "Zoom", max: 4, min: 0.25, step: 0.05, type: "range" },
-      { key: "roll", label: "Roll / dutch (°)", max: 45, min: -45, step: 0.5, type: "range" },
-      { key: "near", label: "Near clip", max: 5, min: 0.01, step: 0.01, type: "range" },
-      { key: "far", label: "Far clip", max: 3000, min: 50, step: 10, type: "range" },
-    ],
-  },
-  {
-    title: "Rig",
-    fields: [
-      { key: "distance", label: "Distance", max: 80, min: 1, step: 0.1, type: "range" },
-      { key: "pitch", label: "Pitch (°)", max: 89, min: -30, step: 0.5, type: "range" },
-      { key: "yaw", label: "Yaw (°)", max: 180, min: -180, step: 0.5, type: "range" },
-      { key: "targetHeight", label: "Target height", max: 4, min: -1, step: 0.05, type: "range" },
-      { key: "shoulderOffset", label: "Shoulder offset", max: 4, min: -4, step: 0.05, type: "range" },
-    ],
-  },
-  {
-    title: "Limits",
-    fields: [
-      { key: "distanceMin", label: "Min distance", max: 40, min: 0.5, step: 0.1, type: "range" },
-      { key: "distanceMax", label: "Max distance", max: 200, min: 2, step: 0.5, type: "range" },
-      { key: "pitchMin", label: "Min pitch (°)", max: 89, min: -89, step: 0.5, type: "range" },
-      { key: "pitchMax", label: "Max pitch (°)", max: 89, min: -89, step: 0.5, type: "range" },
-    ],
-  },
-  {
-    title: "Motion",
-    fields: [
-      { key: "followLag", label: "Follow lag (s)", max: 1, min: 0, step: 0.01, type: "range" },
-      { key: "rotationLag", label: "Rotation lag (s)", max: 1, min: 0, step: 0.01, type: "range" },
-      { key: "autoRotateSpeed", label: "Auto rotate (°/s)", max: 90, min: -90, step: 1, type: "range" },
-      { key: "orbitSensitivity", label: "Orbit sensitivity", max: 5, min: 0.1, step: 0.1, type: "range" },
-      { key: "zoomSensitivity", label: "Zoom sensitivity", max: 5, min: 0.1, step: 0.1, type: "range" },
-    ],
-  },
-  {
-    title: "Collision",
-    fields: [
-      { key: "collisionEnabled", label: "Avoid terrain", type: "toggle" },
-      { key: "collisionPadding", label: "Padding", max: 2, min: 0, step: 0.05, type: "range" },
-    ],
-  },
-  {
-    title: "Shake",
-    fields: [
-      { key: "shakeAmplitude", label: "Amplitude", max: 2, min: 0, step: 0.01, type: "range" },
-      { key: "shakeFrequency", label: "Frequency (Hz)", max: 40, min: 1, step: 0.5, type: "range" },
-      { key: "shakeDuration", label: "Duration (s)", max: 3, min: 0.05, step: 0.05, type: "range" },
-    ],
-  },
-  {
-    title: "Render",
-    fields: [
-      { key: "toneMapping", label: "Tone mapping", options: ["neutral", "aces", "agx", "reinhard", "cineon", "linear", "none"], type: "select" },
-      { key: "exposure", label: "Exposure", max: 3, min: 0, step: 0.01, type: "range" },
-      { key: "pixelRatio", label: "Pixel ratio", max: 3, min: 0.25, step: 0.05, type: "range" },
-      { key: "fogNear", label: "Fog near", max: 1500, min: 0, step: 5, type: "range" },
-      { key: "fogFar", label: "Fog far", max: 3000, min: 10, step: 10, type: "range" },
-    ],
-  },
-];
-
-const PLAYER_GROUPS: SettingsGroup<PlayerSettings>[] = [
-  {
-    title: "Movement",
-    fields: [
-      { key: "walkSpeed", label: "Walk speed", max: 10, min: 0, step: 0.05, type: "range" },
-      { key: "runSpeed", label: "Run speed", max: 20, min: 0, step: 0.05, type: "range" },
-      { key: "rotationSpeed", label: "Turn speed", max: 40, min: 0, step: 0.5, type: "range" },
-      { key: "scale", label: "Scale", max: 3, min: 0.25, step: 0.05, type: "range" },
-    ],
-  },
-  {
-    title: "Health",
-    fields: [
-      { key: "healthMax", label: "Max health", max: 5000, min: 10, step: 10, type: "range" },
-      { key: "healthRegenDelay", label: "Regen delay (s)", max: 20, min: 0, step: 0.5, type: "range" },
-      { key: "healthRegenRate", label: "Regen (max HP/s)", max: 2, min: 0, step: 0.01, type: "range" },
-      { key: "respawnDelay", label: "Respawn (s)", max: 10, min: 0, step: 0.1, type: "range" },
-      { key: "hurtDashImmune", label: "Dash is invulnerable", type: "toggle" },
-      { key: "hurtImmunity", label: "Immunity after hit (s)", max: 2, min: 0, step: 0.05, type: "range" },
-      { key: "hurtKnockback", label: "Knockback taken (×)", max: 3, min: 0, step: 0.05, type: "range" },
-      { key: "hurtShake", label: "Hurt camera shake", max: 1, min: 0, step: 0.01, type: "range" },
-    ],
-  },
-  {
-    title: "Animation",
-    fields: [
-      { key: "animationSpeed", label: "Playback speed", max: 3, min: 0, step: 0.05, type: "range" },
-      { key: "animationFade", label: "Blend time (s)", max: 1, min: 0, step: 0.01, type: "range" },
-    ],
-  },
-  {
-    title: "Dash (W)",
-    fields: [
-      { key: "dashSpeed", label: "Speed", max: 30, min: 0, step: 0.1, type: "range" },
-      { key: "dashDuration", label: "Duration (s)", max: 2, min: 0.05, step: 0.01, type: "range" },
-      { key: "dashCooldown", label: "Cooldown (ms)", max: 5000, min: 0, step: 50, type: "range" },
-      { key: "dashRotationSpeed", label: "Turn speed", max: 60, min: 0, step: 0.5, type: "range" },
-      { key: "dashFade", label: "Blend time (s)", max: 0.5, min: 0, step: 0.01, type: "range" },
-    ],
-  },
-  {
-    title: "Dash trail (W)",
-    fields: [
-      { key: "dashGhostColor", label: "Dash color", type: "color" },
-      { key: "dashGhostOpacity", label: "Afterimage opacity", max: 1.5, min: 0, step: 0.05, type: "range" },
-      { key: "dashGhostSpacing", label: "Afterimage spacing (m)", max: 2, min: 0.05, step: 0.01, type: "range" },
-      { key: "dashGhostLifetime", label: "Afterimage lifetime (s)", max: 1.5, min: 0.05, step: 0.01, type: "range" },
-      { key: "dashStreaks", label: "Speed streaks (/s)", max: 400, min: 0, step: 5, type: "range" },
-      { key: "dashDust", label: "Start dust", max: 60, min: 0, step: 1, type: "range" },
-      { key: "dashFireColor", label: "Fire color", type: "color" },
-      { key: "dashFireSize", label: "Fire size (×)", max: 3, min: 0.2, step: 0.05, type: "range" },
-      { key: "dashFireIntensity", label: "Fire intensity", max: 3, min: 0, step: 0.05, type: "range" },
-      { key: "dashFireRate", label: "Fire particles (/s)", max: 600, min: 0, step: 10, type: "range" },
-      { key: "dashEmbers", label: "Embers (/s)", max: 300, min: 0, step: 5, type: "range" },
-      { key: "dashSmoke", label: "Smoke (/s)", max: 150, min: 0, step: 2, type: "range" },
-    ],
-  },
-  {
-    title: "Sword attack (Q)",
-    fields: [
-      { key: "attackSpeed", label: "Attack speed (×)", max: 4, min: 0.1, step: 0.05, type: "range" },
-      { key: "attackCooldown", label: "Cooldown (ms)", max: 5000, min: 0, step: 50, type: "range" },
-      { key: "attackRotationSpeed", label: "Turn speed", max: 60, min: 0, step: 0.5, type: "range" },
-      { key: "attackFade", label: "Blend time (s)", max: 0.5, min: 0, step: 0.01, type: "range" },
-    ],
-  },
-  {
-    title: "Saber combo (E)",
-    fields: [
-      { key: "comboSpeed", label: "Combo speed (×)", max: 4, min: 0.1, step: 0.05, type: "range" },
-      { key: "comboSpeed1", label: "Hit 1 speed (×)", max: 8, min: 0.1, step: 0.05, type: "range" },
-      { key: "comboSpeed2", label: "Hit 2 speed (×)", max: 8, min: 0.1, step: 0.05, type: "range" },
-      { key: "comboSpeed3", label: "Hit 3 speed (×)", max: 8, min: 0.1, step: 0.05, type: "range" },
-      { key: "comboCooldown", label: "Cooldown after last (ms)", max: 3000, min: 0, step: 10, type: "range" },
-      { key: "comboRelease1", label: "Hit 1 chain point (s)", max: 2.4, min: 0, step: 0.01, type: "range" },
-      { key: "comboRelease2", label: "Hit 2 chain point (s)", max: 1.4, min: 0, step: 0.01, type: "range" },
-      { key: "comboRelease3", label: "Hit 3 chain point (s)", max: 1.2, min: 0, step: 0.01, type: "range" },
-      { key: "comboWakeExtension", label: "Crescent radius (× blade)", max: 4, min: 0.2, step: 0.05, type: "range" },
-      { key: "comboCrescentWidth", label: "Crescent width", max: 1, min: 0.01, step: 0.01, type: "range" },
-      { key: "comboWakeSpeed", label: "Wake forward speed", max: 20, min: 0, step: 0.1, type: "range" },
-      { key: "comboWakeLifetime", label: "Wake lifetime (s)", max: 1, min: 0.02, step: 0.01, type: "range" },
-      { key: "comboWakeParticles", label: "Wake particles (/s)", max: 600, min: 0, step: 10, type: "range" },
-      { key: "comboWakeParticleSize", label: "Wake particle size", max: 0.4, min: 0.005, step: 0.005, type: "range" },
-      { key: "trailLifetime", label: "Saber trail length (s)", max: 0.6, min: 0.02, step: 0.01, type: "range" },
-    ],
-  },
-  {
-    title: "Beam saber",
-    fields: [
-      { key: "saberColor", label: "Beam color", type: "color" },
-      { key: "saberLength", label: "Beam length", max: 1.5, min: 0.1, step: 0.01, type: "range" },
-      { key: "saberBaseWidth", label: "Base width (×)", max: 4, min: 0.1, step: 0.05, type: "range" },
-      { key: "saberTipWidth", label: "Tip width (×)", max: 4, min: 0, step: 0.05, type: "range" },
-      { key: "saberTipLength", label: "Tip point length", max: 0.5, min: 0, step: 0.005, type: "range" },
-      { key: "saberCoreWidth", label: "Core width (×)", max: 4, min: 0.1, step: 0.05, type: "range" },
-      { key: "saberGlow", label: "Glow width (×)", max: 4, min: 0.2, step: 0.05, type: "range" },
-      { key: "saberGlowIntensity", label: "Glow intensity (×)", max: 3, min: 0, step: 0.05, type: "range" },
-      { key: "saberHiltScale", label: "Hilt size (×)", max: 3, min: 0.3, step: 0.05, type: "range" },
-      { key: "gripOffsetX", label: "Grip offset X", max: 0.15, min: -0.15, step: 0.001, type: "range" },
-      { key: "gripOffsetY", label: "Grip offset Y", max: 0.15, min: -0.15, step: 0.001, type: "range" },
-      { key: "gripOffsetZ", label: "Grip offset Z", max: 0.15, min: -0.15, step: 0.001, type: "range" },
-      { key: "gripRotationX", label: "Grip rotation X (°)", max: 180, min: -180, step: 1, type: "range" },
-      { key: "gripRotationY", label: "Grip rotation Y (°)", max: 180, min: -180, step: 1, type: "range" },
-      { key: "gripRotationZ", label: "Grip rotation Z (°)", max: 180, min: -180, step: 1, type: "range" },
-    ],
-  },
-  {
-    title: "Skillshot path (Q)",
-    fields: [
-      { key: "slashTelegraph", label: "Show path on ground", type: "toggle" },
-      { key: "pathUseSlashColor", label: "Use slash color", type: "toggle" },
-      { key: "pathColor", label: "Path color", type: "color" },
-      { key: "pathOpacity", label: "Intensity", max: 3, min: 0, step: 0.05, type: "range" },
-      { key: "pathEdge", label: "Edge thickness", max: 0.6, min: 0, step: 0.01, type: "range" },
-      { key: "pathFill", label: "Fill", max: 1, min: 0, step: 0.01, type: "range" },
-      { key: "pathArrows", label: "Arrows intensity", max: 1.5, min: 0, step: 0.01, type: "range" },
-      { key: "pathArrowSpeed", label: "Arrows speed", max: 8, min: 0, step: 0.1, type: "range" },
-      { key: "pathArrowCount", label: "Arrows count", max: 30, min: 1, step: 1, type: "range" },
-    ],
-  },
-  {
-    title: "Skillshot (Q)",
-    fields: [
-      { key: "slashRange", label: "Range (m)", max: 30, min: 1, step: 0.5, type: "range" },
-      { key: "slashHitWidth", label: "Width (m)", max: 3, min: 0.1, step: 0.05, type: "range" },
-      { key: "slashSpeed", label: "Travel speed", max: 60, min: 1, step: 0.5, type: "range" },
-      { key: "slashLaunch", label: "Launch time (s)", max: 1.1, min: 0, step: 0.01, type: "range" },
-      { key: "slashWaveHeight", label: "Wave height", max: 3, min: 0.1, step: 0.05, type: "range" },
-      { key: "slashWaveLength", label: "Wave length", max: 4, min: 0.2, step: 0.05, type: "range" },
-      { key: "slashSparks", label: "Edge sparks (/s)", max: 400, min: 0, step: 5, type: "range" },
-      { key: "slashDust", label: "Ground dust (/s)", max: 300, min: 0, step: 5, type: "range" },
-      { key: "slashUseSaberColor", label: "Use saber color", type: "toggle" },
-      { key: "slashColor", label: "Blade color", type: "color" },
-      { key: "slashCoreColor", label: "Core color", type: "color" },
-    ],
-  },
-  {
-    title: "Impact & trail",
-    fields: [
-      { key: "impactCount", label: "Spark count", max: 100, min: 0, step: 1, type: "range" },
-      { key: "impactSpeed", label: "Spark speed", max: 30, min: 0, step: 0.5, type: "range" },
-      { key: "impactSize", label: "Spark size", max: 1, min: 0.01, step: 0.01, type: "range" },
-      { key: "impactLifetime", label: "Spark lifetime (s)", max: 2, min: 0.05, step: 0.05, type: "range" },
-    ],
-  },
-];
-
-const COMBAT_GROUPS: SettingsGroup<CombatSettings>[] = [
-  {
-    title: "Damage",
-    fields: [
-      { key: "comboDamage1", label: "Combo hit 1 (E)", max: 300, min: 0, step: 1, type: "range" },
-      { key: "comboDamage2", label: "Combo hit 2 (E)", max: 300, min: 0, step: 1, type: "range" },
-      { key: "comboDamage3", label: "Combo hit 3 (E)", max: 300, min: 0, step: 1, type: "range" },
-      { key: "slashDamage", label: "Wave (Q)", max: 600, min: 0, step: 1, type: "range" },
-      { key: "dashDamage", label: "Dash (W)", max: 300, min: 0, step: 1, type: "range" },
-      { key: "damageVariance", label: "Variance", max: 0.5, min: 0, step: 0.01, type: "range" },
-      { key: "critChance", label: "Crit chance", max: 1, min: 0, step: 0.01, type: "range" },
-      { key: "critMultiplier", label: "Crit multiplier", max: 4, min: 1, step: 0.05, type: "range" },
-    ],
-  },
-  {
-    title: "Melee hitbox (E)",
-    fields: [
-      { key: "meleeRange", label: "Range", max: 3, min: 0.2, step: 0.05, type: "range" },
-      { key: "meleeArc", label: "Arc (°)", max: 360, min: 20, step: 5, type: "range" },
-      { key: "crescentHits", label: "Moon deals damage", type: "toggle" },
-      { key: "crescentDamage", label: "Moon damage (× hit)", max: 3, min: 0, step: 0.05, type: "range" },
-    ],
-  },
-  {
-    title: "Training dummies",
-    fields: [
-      { key: "dummyCount", label: "Count", max: 8, min: 0, step: 1, type: "range" },
-      { key: "dummyHealth", label: "Max health", max: 5000, min: 50, step: 50, type: "range" },
-      { key: "dummyRegenDelay", label: "Regen delay (s)", max: 15, min: 0, step: 0.5, type: "range" },
-      { key: "dummyRegenRate", label: "Regen (max HP/s)", max: 5, min: 0, step: 0.05, type: "range" },
-      { key: "dummyRespawn", label: "Respawn (s)", max: 10, min: 0.5, step: 0.5, type: "range" },
-      { key: "dummyScale", label: "Scale", max: 2, min: 0.5, step: 0.05, type: "range" },
-      { key: "dummyRadius", label: "Hitbox radius", max: 0.8, min: 0.05, step: 0.01, type: "range" },
-    ],
-  },
-  {
-    title: "Hit feedback",
-    fields: [
-      { key: "dummyWobble", label: "Wobble", max: 5, min: 0, step: 0.05, type: "range" },
-      { key: "dummyFlash", label: "Flash intensity", max: 4, min: 0, step: 0.05, type: "range" },
-      { key: "dummyFlashColor", label: "Flash color", type: "color" },
-      { key: "hitSparks", label: "Sparks", max: 60, min: 0, step: 1, type: "range" },
-      { key: "hitShake", label: "Camera shake", max: 1, min: 0, step: 0.01, type: "range" },
-    ],
-  },
-  {
-    title: "HUD",
-    fields: [
-      { key: "healthBars", label: "Health bars", type: "toggle" },
-      { key: "healthBarWidth", label: "Bar width (px)", max: 200, min: 40, step: 2, type: "range" },
-      { key: "damageNumbers", label: "Damage numbers", type: "toggle" },
-      { key: "showHitboxes", label: "Show hitboxes", type: "toggle" },
-    ],
-  },
-];
-
-const AI_GROUPS: SettingsGroup<AISettings>[] = [
-  {
-    title: "Global",
-    fields: [
-      { key: "enabled", label: "AI enabled", type: "toggle" },
-      { key: "showStates", label: "Show AI state over enemies", type: "toggle" },
-      { key: "healthMultiplier", label: "Health (×)", max: 5, min: 0.1, step: 0.05, type: "range" },
-      { key: "damageMultiplier", label: "Damage (×)", max: 5, min: 0, step: 0.05, type: "range" },
-      { key: "speedMultiplier", label: "Move speed (×)", max: 3, min: 0, step: 0.05, type: "range" },
-      { key: "regenRate", label: "Regen out of combat (max HP/s)", max: 2, min: 0, step: 0.01, type: "range" },
-    ],
-  },
-  {
-    title: "Group tactics",
-    fields: [
-      { key: "attackerLimit", label: "Simultaneous attackers", max: 10, min: 0, step: 1, type: "range" },
-      { key: "attackInterval", label: "Time between attackers (s)", max: 5, min: 0, step: 0.05, type: "range" },
-      { key: "attackPatience", label: "Give up turn after (s)", max: 10, min: 0.5, step: 0.1, type: "range" },
-      { key: "flankWeight", label: "Prefer attackers behind you", max: 5, min: 0, step: 0.1, type: "range" },
-      { key: "punishWeight", label: "Punish your attacks", max: 5, min: 0, step: 0.1, type: "range" },
-      { key: "prediction", label: "Movement prediction", max: 1.5, min: 0, step: 0.05, type: "range" },
-      { key: "separation", label: "Spacing between allies (m)", max: 3, min: 0, step: 0.05, type: "range" },
-    ],
-  },
-  {
-    title: "Awareness",
-    fields: [
-      { key: "alertRadius", label: "Ally call radius (m)", max: 30, min: 0, step: 0.5, type: "range" },
-      { key: "sneakFactor", label: "Hearing when you walk (×)", max: 1, min: 0, step: 0.05, type: "range" },
-      { key: "playerMemory", label: "Tracks you unseen for (s)", max: 10, min: 0.3, step: 0.1, type: "range" },
-      { key: "searchTime", label: "Search time (s)", max: 30, min: 0, step: 0.5, type: "range" },
-      { key: "searchRadius", label: "Search radius (m)", max: 10, min: 0.5, step: 0.1, type: "range" },
-    ],
-  },
-  {
-    title: "Spawn & patrol",
-    fields: [
-      { key: "spawnX", label: "Spawn X", max: 20, min: -20, step: 0.5, type: "range" },
-      { key: "spawnZ", label: "Spawn Z", max: 16, min: -16, step: 0.5, type: "range" },
-      { key: "spawnRadius", label: "Spawn radius (m)", max: 15, min: 0, step: 0.5, type: "range" },
-      { key: "patrolRadius", label: "Patrol radius (m)", max: 10, min: 0, step: 0.1, type: "range" },
-      { key: "patrolPause", label: "Patrol pause (s)", max: 10, min: 0, step: 0.1, type: "range" },
-    ],
-  },
-  {
-    title: "Attack warning",
-    fields: [
-      { key: "telegraphs", label: "Show on ground", type: "toggle" },
-      { key: "telegraphColor", label: "Color", type: "color" },
-      { key: "telegraphOpacity", label: "Opacity", max: 1.5, min: 0, step: 0.05, type: "range" },
-    ],
-  },
-];
-
-const ENEMY_GROUPS: SettingsGroup<EnemySettings>[] = [
-  {
-    title: "Body",
-    fields: [
-      { key: "count", label: "Count", max: 10, min: 0, step: 1, type: "range" },
-      { key: "scale", label: "Scale", max: 4, min: 0.3, step: 0.05, type: "range" },
-      { key: "radius", label: "Hitbox radius", max: 1.5, min: 0.05, step: 0.01, type: "range" },
-      { key: "health", label: "Max health", max: 5000, min: 10, step: 10, type: "range" },
-      { key: "poise", label: "Damage to stagger", max: 1000, min: 1, step: 1, type: "range" },
-      { key: "staggerTime", label: "Stagger time (s)", max: 3, min: 0, step: 0.05, type: "range" },
-      { key: "knockbackTaken", label: "Knockback taken (×)", max: 5, min: 0, step: 0.05, type: "range" },
-      { key: "respawn", label: "Respawn (s)", max: 60, min: 2.5, step: 0.5, type: "range" },
-    ],
-  },
-  {
-    title: "Movement",
-    fields: [
-      { key: "walkSpeed", label: "Patrol speed", max: 6, min: 0, step: 0.05, type: "range" },
-      { key: "runSpeed", label: "Chase speed", max: 8, min: 0, step: 0.05, type: "range" },
-      { key: "strafeSpeed", label: "Circling speed", max: 6, min: 0, step: 0.05, type: "range" },
-      { key: "orbitDistance", label: "Circling distance (m)", max: 8, min: 0.5, step: 0.1, type: "range" },
-      { key: "acceleration", label: "Acceleration", max: 40, min: 0.5, step: 0.5, type: "range" },
-      { key: "turnSpeed", label: "Turn speed", max: 40, min: 0.5, step: 0.5, type: "range" },
-    ],
-  },
-  {
-    title: "Senses",
-    fields: [
-      { key: "sightRange", label: "Sight range (m)", max: 30, min: 0, step: 0.5, type: "range" },
-      { key: "sightAngle", label: "Sight angle (°)", max: 360, min: 10, step: 5, type: "range" },
-      { key: "hearRange", label: "Hearing range (m)", max: 20, min: 0, step: 0.5, type: "range" },
-      { key: "reactionTime", label: "Reaction time (s)", max: 3, min: 0, step: 0.05, type: "range" },
-      { key: "leashRange", label: "Max distance from home (m)", max: 60, min: 2, step: 0.5, type: "range" },
-    ],
-  },
-  {
-    title: "Attack",
-    fields: [
-      { key: "attackDamage", label: "Damage", max: 500, min: 0, step: 1, type: "range" },
-      { key: "attackRange", label: "Range (m)", max: 6, min: 0.1, step: 0.05, type: "range" },
-      { key: "attackArc", label: "Arc (°, 360 = slam)", max: 360, min: 10, step: 5, type: "range" },
-      { key: "attackLunge", label: "Lunge distance (m)", max: 6, min: 0, step: 0.05, type: "range" },
-      { key: "attackChain", label: "Hits in a row", max: 6, min: 1, step: 1, type: "range" },
-      { key: "attackWindup", label: "Wind-up (s)", max: 3, min: 0.05, step: 0.05, type: "range" },
-      { key: "attackTracking", label: "Aims during wind-up", max: 1, min: 0, step: 0.05, type: "range" },
-      { key: "attackStrike", label: "Strike time (s)", max: 1, min: 0.05, step: 0.01, type: "range" },
-      { key: "attackRecover", label: "Recovery (s)", max: 4, min: 0, step: 0.05, type: "range" },
-      { key: "attackCooldown", label: "Cooldown (s)", max: 10, min: 0, step: 0.1, type: "range" },
-      { key: "attackKnockback", label: "Knockback", max: 15, min: 0, step: 0.1, type: "range" },
-    ],
-  },
-  {
-    title: "Dodge",
-    fields: [
-      { key: "dodgeChance", label: "Chance", max: 1, min: 0, step: 0.05, type: "range" },
-      { key: "dodgeReaction", label: "Reaction (s)", max: 1, min: 0, step: 0.01, type: "range" },
-      { key: "dodgeDistance", label: "Distance (m)", max: 4, min: 0, step: 0.05, type: "range" },
-      { key: "dodgeTime", label: "Duration (s)", max: 1, min: 0.05, step: 0.01, type: "range" },
-      { key: "dodgeCooldown", label: "Cooldown (s)", max: 15, min: 0, step: 0.1, type: "range" },
-    ],
-  },
-  {
-    title: "Retreat",
-    fields: [
-      { key: "retreatHealth", label: "Below health ratio", max: 1, min: 0, step: 0.05, type: "range" },
-      { key: "retreatTime", label: "Duration (s)", max: 10, min: 0, step: 0.1, type: "range" },
-    ],
-  },
-];
 
 export class UIDebugPanel extends HTMLElement {
   private cameraMetrics: HTMLDivElement | null = null;
@@ -450,9 +67,9 @@ export class UIDebugPanel extends HTMLElement {
     this.playerMetrics = this.shadowRoot.querySelector("#player-metrics");
     this.combatMetrics = this.shadowRoot.querySelector("#combat-metrics");
     this.enemyMetrics = this.shadowRoot.querySelector("#enemies-metrics");
-    this.mountEditor("camera", new SettingsEditor(CameraStore, CAMERA_GROUPS));
-    this.mountEditor("player", new SettingsEditor(PlayerStore, PLAYER_GROUPS));
-    this.mountEditor("combat", new SettingsEditor(CombatStore, COMBAT_GROUPS));
+    this.mountEditor("camera", new SettingsEditor(CameraStore));
+    this.mountEditor("player", new SettingsEditor(PlayerStore));
+    this.mountEditor("combat", new SettingsEditor(CombatStore));
     this.mountEnemySections();
     this.renderMetrics(DebugStore.getState());
     this.renderCameraOrbitButton();
@@ -465,9 +82,9 @@ export class UIDebugPanel extends HTMLElement {
   }
 
   private mountEnemySections(): void {
-    this.mountEnemySection("ai", "AI", new SettingsEditor(AIStore, AI_GROUPS));
+    this.mountEnemySection("ai", "AI", new SettingsEditor(AIStore));
     for (const type of Object.values(EnemyType)) {
-      this.mountEnemySection(type, ENEMY_TYPES[type].label, new SettingsEditor(EnemyStores[type], ENEMY_GROUPS));
+      this.mountEnemySection(type, ENEMY_TYPES[type].label, new SettingsEditor(EnemyStores[type]));
     }
     this.setEnemySection(this.enemySection);
   }
@@ -495,8 +112,8 @@ export class UIDebugPanel extends HTMLElement {
   }
 
   private resetEnemySection(): void {
-    if (this.enemySection === "ai") AIStore.reset({ ...AI_DEFAULTS });
-    else EnemyStores[this.enemySection].reset({ ...ENEMY_TYPES[this.enemySection].settings });
+    if (this.enemySection === "ai") AIStore.restoreDefaults();
+    else EnemyStores[this.enemySection].restoreDefaults();
   }
 
   private setupEvents(): void {
@@ -506,13 +123,13 @@ export class UIDebugPanel extends HTMLElement {
     this.shadowRoot.querySelector("#camera-orbit")?.addEventListener("click", () => GameStore.update("debugCameraOrbitEnabled", !GameStore.getState().debugCameraOrbitEnabled));
     this.shadowRoot.querySelector("#camera-shake")?.addEventListener("click", () => window.dispatchEvent(new Event(CAMERA_SHAKE_EVENT)));
     this.shadowRoot.querySelector("#camera-copy")?.addEventListener("click", (event) => this.copySettings(CameraStore, event.currentTarget as HTMLButtonElement));
-    this.shadowRoot.querySelector("#camera-reset")?.addEventListener("click", () => CameraStore.reset({ ...DEFAULT_CAMERA_SETTINGS }));
+    this.shadowRoot.querySelector("#camera-reset")?.addEventListener("click", () => CameraStore.restoreDefaults());
     this.shadowRoot.querySelector("#player-respawn")?.addEventListener("click", () => window.dispatchEvent(new Event(PLAYER_RESPAWN_EVENT)));
     this.shadowRoot.querySelector("#player-copy")?.addEventListener("click", (event) => this.copySettings(PlayerStore, event.currentTarget as HTMLButtonElement));
-    this.shadowRoot.querySelector("#player-reset")?.addEventListener("click", () => PlayerStore.reset({ ...DEFAULT_PLAYER_SETTINGS }));
+    this.shadowRoot.querySelector("#player-reset")?.addEventListener("click", () => PlayerStore.restoreDefaults());
     this.shadowRoot.querySelector("#combat-revive")?.addEventListener("click", () => window.dispatchEvent(new Event(COMBAT_RESET_EVENT)));
     this.shadowRoot.querySelector("#combat-copy")?.addEventListener("click", (event) => this.copySettings(CombatStore, event.currentTarget as HTMLButtonElement));
-    this.shadowRoot.querySelector("#combat-reset")?.addEventListener("click", () => CombatStore.reset({ ...DEFAULT_COMBAT_SETTINGS }));
+    this.shadowRoot.querySelector("#combat-reset")?.addEventListener("click", () => CombatStore.restoreDefaults());
     this.shadowRoot.querySelector("#enemies-respawn")?.addEventListener("click", () => window.dispatchEvent(new Event(ENEMY_RESET_EVENT)));
     this.shadowRoot.querySelector("#enemies-copy")?.addEventListener("click", (event) => this.copyEnemySection(event.currentTarget as HTMLButtonElement));
     this.shadowRoot.querySelector("#enemies-reset")?.addEventListener("click", () => this.resetEnemySection());

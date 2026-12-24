@@ -1,19 +1,20 @@
 import * as THREE from "three/webgpu";
-import { removeObjectContextMenuIfPresent, isTargetingMainCanvas, removeOrAppendConsole } from "@shared/utils";
-import { GameStore, PlayerStore } from "@shared/stores";
-import { Player } from "@objects/player";
 import { ContextMenuAction, UIObjectContextMenu } from "@ui/object-context-menu";
-import { Action, AttackType, KeyPressed } from "@shared/enums";
 import { TerrainManager } from "@managers/terrain-manager";
-
 import {
   INPUT_POINTER_COLOR,
   INPUT_POINTER_DURATION,
   INPUT_POINTER_OFFSET,
   INPUT_POINTER_RADIUS,
   INPUT_POINTER_SEGMENTS,
-  UI_OBJECT_CONTEXT_MENU_TAG_NAME,
-} from "@root/shared/constants";
+} from "@config/input";
+import { UI_OBJECT_CONTEXT_MENU_TAG_NAME } from "@config/ui";
+import { Player } from "@entities/player";
+import { Action, AttackType, KeyPressed } from "@root/types/enums";
+import { GameStore } from "@stores/game-store";
+import { PlayerStore } from "@stores/player-store";
+import { removeObjectContextMenuIfPresent, removeOrAppendConsole } from "@ui/ui-actions";
+import { isTargetingMainCanvas } from "@utils/dom";
 
 type PendingInput =
   | {

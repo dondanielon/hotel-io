@@ -1,21 +1,23 @@
 import * as THREE from "three/webgpu";
-import { Player, SaberSwing } from "@objects/player";
-import { GroundWave } from "@objects/ground-wave";
-import { SaberCrescent } from "@objects/saber-crescent";
-import { SkillshotTelegraph, TelegraphStyle } from "@objects/skillshot-telegraph";
-import { SaberTrail } from "@objects/saber-trail";
 import { ParticleManager } from "@managers/particle-manager";
 import { TerrainManager } from "@managers/terrain-manager";
-import { AttackType, ParticleStyle } from "@shared/enums";
-import { calculatePlayerRotationY } from "@shared/utils";
-import { GameStore, PlayerStore } from "@shared/stores";
+import { SABER_CRESCENT_SAMPLES } from "@config/saber";
 import {
-  SABER_CRESCENT_SAMPLES,
   SKILLSHOT_SPAWN_FORWARD,
   SLASH_DUST_LAND_COLORS,
   SLASH_DUST_WATER_COLORS,
   SLASH_WATER_LEVEL,
-} from "@shared/constants";
+} from "@config/skillshot";
+import { Player } from "@entities/player";
+import type { SaberSwing } from "@root/types/combat";
+import { AttackType, ParticleStyle } from "@root/types/enums";
+import { GameStore } from "@stores/game-store";
+import { PlayerStore } from "@stores/player-store";
+import { calculatePlayerRotationY } from "@utils/math";
+import { GroundWave } from "@vfx/ground-wave";
+import { SaberCrescent } from "@vfx/saber-crescent";
+import { SaberTrail } from "@vfx/saber-trail";
+import { SkillshotTelegraph, TelegraphStyle } from "@vfx/skillshot-telegraph";
 
 type ActiveCrescent = { crescent: SaberCrescent; key: string; step: number };
 

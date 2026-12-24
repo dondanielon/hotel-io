@@ -1,6 +1,6 @@
 import htmlTemplate from "./chat-bar.html?raw";
 import cssTemplate from "./chat-bar.css?raw";
-import { handleActiveInput } from "@root/shared/utils";
+import { handleActiveInput } from "@utils/dom";
 
 const CHANNELS = ["SAY", "PARTY", "WHISPER"] as const;
 type Channel = (typeof CHANNELS)[number];

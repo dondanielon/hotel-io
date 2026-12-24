@@ -1,0 +1,15 @@
+export const SETTING_SANDBOX_MAIN_CANVAS_ID = "sandbox-main";
+export const UI_BOTTOM_RIGHT_TAG_NAME = "bottom-right";
+export const UI_CHAT_BAR_TAG_NAME = "chat-bar";
+export const UI_CONSOLE_TAG_NAME = "cx-console";
+export const UI_CONTRACTS_PANEL_TAG_NAME = "contracts-panel";
+export const UI_DEBUG_PANEL_TAG_NAME = "cx-debug-panel";
+export const UI_EXAMINE_POPUP_TAG_NAME = "examine-popup";
+export const UI_FRIENDS_PANEL_TAG_NAME = "friends-panel";
+export const UI_INVENTORY_PANEL_TAG_NAME = "inventory-panel";
+export const UI_LEFT_NAV_TAG_NAME = "left-nav";
+export const UI_OBJECT_CONTEXT_MENU_TAG_NAME = "object-context-menu";
+export const UI_ROOMS_PANEL_TAG_NAME = "rooms-panel";
+export const UI_RUNTIME_HUD_TAG_NAME = "runtime-hud";
+export const UI_STORE_PANEL_TAG_NAME = "store-panel";
+export const UI_TOP_MENU_TAG_NAME = "top-menu";

@@ -1,9 +1,9 @@
 import * as THREE from "three/webgpu";
-import { Player } from "@objects/player";
 import { TerrainManager } from "@managers/terrain-manager";
-import { calculatePlayerRotationY } from "@shared/utils";
-import { PlayerStore } from "@shared/stores";
-import { PLAYER_KNOCKBACK_DAMPING } from "@shared/constants";
+import { PLAYER_KNOCKBACK_DAMPING } from "@config/player";
+import { Player } from "@entities/player";
+import { PlayerStore } from "@stores/player-store";
+import { calculatePlayerRotationY } from "@utils/math";
 
 export class ObjectMovementManager {
   constructor(

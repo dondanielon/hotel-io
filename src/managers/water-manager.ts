@@ -1,15 +1,14 @@
 import * as THREE from "three/webgpu";
 import { createWaterMaterial, SHORE_ATTRIBUTE, WaterMaterial } from "@shaders/water-material";
-import { computeShoreDistances, findBoundaryEdges, subdivideTriangles } from "@shared/geometry";
-
+import { TOON_SKIP_LAYER } from "@config/toon";
 import {
-  TOON_SKIP_LAYER,
   WATER_DEPTH_FADE,
   WATER_MATERIAL_NAMES,
   WATER_MAX_SUBDIVISIONS,
   WATER_TARGET_EDGE,
   WATER_TIME_SCALE,
-} from "@shared/constants";
+} from "@config/water";
+import { computeShoreDistances, findBoundaryEdges, subdivideTriangles } from "@utils/geometry";
 
 function isWaterMaterial(material: THREE.Material | THREE.Material[]): boolean {
   if (Array.isArray(material)) return material.some(isWaterMaterial);

@@ -1,7 +1,7 @@
 import * as THREE from "three/webgpu";
 import { TerrainManager } from "@managers/terrain-manager";
-import { GameStore } from "@shared/stores";
-import { TerrainBoundaryPoint } from "@shared/types";
+import type { TerrainBoundaryPoint } from "@root/types/terrain";
+import { GameStore } from "@stores/game-store";
 
 const BOUNDARY_OFFSET = 0.12;
 const BOUNDARY_WALL_HEIGHT = 0.5;

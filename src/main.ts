@@ -13,23 +13,22 @@ import { UIInventoryPanel } from "./ui/inventory-panel";
 import { UILeftNav } from "./ui/left-nav";
 import { UIRoomsPanel } from "./ui/rooms-panel";
 import { UIStorePanel } from "./ui/store-panel";
-
 import {
   UI_BOTTOM_RIGHT_TAG_NAME,
   UI_CHAT_BAR_TAG_NAME,
   UI_CONSOLE_TAG_NAME,
-  UI_DEBUG_PANEL_TAG_NAME,
   UI_CONTRACTS_PANEL_TAG_NAME,
+  UI_DEBUG_PANEL_TAG_NAME,
   UI_EXAMINE_POPUP_TAG_NAME,
   UI_FRIENDS_PANEL_TAG_NAME,
   UI_INVENTORY_PANEL_TAG_NAME,
   UI_LEFT_NAV_TAG_NAME,
   UI_OBJECT_CONTEXT_MENU_TAG_NAME,
   UI_ROOMS_PANEL_TAG_NAME,
+  UI_RUNTIME_HUD_TAG_NAME,
   UI_STORE_PANEL_TAG_NAME,
   UI_TOP_MENU_TAG_NAME,
-  UI_RUNTIME_HUD_TAG_NAME,
-} from "@shared/constants";
+} from "@config/ui";
 
 // Define UI custom elements
 customElements.define(UI_BOTTOM_RIGHT_TAG_NAME, UIBottomRight);

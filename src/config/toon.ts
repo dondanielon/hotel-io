@@ -1,0 +1,9 @@
+export const TOON_BAND_SOFTNESS = 0.12;
+export const TOON_GRADIENT_RESOLUTION = 64;
+export const TOON_RESCAN_INTERVAL = 0.5;
+export const TOON_RIM_COLOR = 0xfff4e2;
+export const TOON_RIM_POWER = 4;
+export const TOON_RIM_STRENGTH = 0.2;
+export const TOON_SHADE_STEPS = 3;
+export const TOON_SHADOW_TINT = 0.55;
+export const TOON_SKIP_LAYER = 5;

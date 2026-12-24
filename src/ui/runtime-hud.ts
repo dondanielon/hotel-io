@@ -1,5 +1,5 @@
-import { DebugStore } from "@shared/stores";
 import { version } from "../../package.json";
+import { DebugStore } from "@stores/debug-store";
 
 export class UIRuntimeHud extends HTMLElement {
   private frame: number | null = null;

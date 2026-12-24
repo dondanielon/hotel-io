@@ -1,6 +1,6 @@
 import * as THREE from "three/webgpu";
 import { createToonMaterial, ToonMaterialOptions } from "@shaders/toon-material";
-import { TOON_RESCAN_INTERVAL, TOON_SKIP_LAYER } from "@shared/constants";
+import { TOON_RESCAN_INTERVAL, TOON_SKIP_LAYER } from "@config/toon";
 
 function isShadeable(material: THREE.Material): boolean {
   const candidate = material as THREE.Material & {
