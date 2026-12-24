@@ -62,24 +62,6 @@ export const CAMERA_YAW = 26.5;
 export const CAMERA_ZOOM = 1;
 export const CAMERA_ZOOM_SENSITIVITY = 1;
 export const COLLISION_RADIUS_PLAYER = 0.25;
-export const COLLISION_RADIUS_S_ENEMY = 0.4;
-export const COLLISION_RADIUS_M_ENEMY = 0.65;
-export const COLLISION_RADIUS_L_ENEMY = 0.9;
-export const COLLISION_RADIUS_PROJECTILE = 0.25;
-export const COLLISION_MELEE_RANGE = 1.5;
-export const COLLISION_ABILITY_RANGE_SHORT = 4;
-export const COLLISION_ABILITY_RANGE_MEDIUM = 8;
-export const COLLISION_ABILITY_RANGE_LONG = 12;
-export const COLLISION_ABILITY_RANGE_ULTRA = 16;
-export const COLLISION_ABILITY_DAMAGE_S_ENEMY = 10;
-export const COLLISION_ABILITY_DAMAGE_M_ENEMY = 20;
-export const COLLISION_ABILITY_DAMAGE_L_ENEMY = 30;
-export const COLLISION_ABILITY_DAMAGE_ULTRA = 40;
-export const COLLISION_PROJECTILE_SPEED = 20;
-export const COLLISION_WORLD_BOUNDS_MIN_X = -5;
-export const COLLISION_WORLD_BOUNDS_MAX_X = 5;
-export const COLLISION_WORLD_BOUNDS_MIN_Z = -5;
-export const COLLISION_WORLD_BOUNDS_MAX_Z = 5;
 
 export const COMBAT_ARM_DROP = THREE.MathUtils.degToRad(72);
 export const COMBAT_COMBO_DAMAGE = [18, 22, 34] as const;
@@ -380,22 +362,6 @@ export const SHADOW_CAMERA_FAR = 300;
 export const SHADOW_CAMERA_NEAR = 1;
 export const SHADOW_MAP_SIZE = 4096;
 export const SHADOW_NORMAL_BIAS = 0.02;
-export const PARTICLE_DEFAULTS = {
-  count: 12,
-  drag: 1.5,
-  gravity: -4,
-  lifetime: 0.6,
-  lifetimeVariance: 0.3,
-  opacity: 1,
-  radius: 0,
-  size: 0.2,
-  sizeVariance: 0.35,
-  speed: 3,
-  speedVariance: 0.4,
-  spin: 3,
-  spread: Math.PI / 5,
-  upwardBias: 0.2,
-};
 export const PARTICLE_STYLES: Record<
   ParticleStyle,
   { blending: THREE.Blending; capacity: number; inked: boolean; renderOrder: number; shape: ParticleShape }
@@ -525,13 +491,6 @@ export const SKY_RADIUS = 800;
 export const SKY_SUN_GLOW_COLOR = 0xfff3d6;
 export const SKY_ZENITH_COLOR = 0x4f97d8;
 export const SETTING_SANDBOX_MAIN_CANVAS_ID = "sandbox-main";
-export const TERRAIN_DEFAULT_SANDBOX_SHAPE_POINTS = [
-  new THREE.Vector2(0, 0),
-  new THREE.Vector2(40, 0),
-  new THREE.Vector2(40, 40),
-  new THREE.Vector2(0, 40),
-  new THREE.Vector2(0, 0),
-];
 export const TOON_BAND_SOFTNESS = 0.12;
 export const TOON_GRADIENT_RESOLUTION = 64;
 export const TOON_RESCAN_INTERVAL = 0.5;

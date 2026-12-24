@@ -328,7 +328,6 @@ export const GameStore = new StoreManager<GameState>({
   boundaryDisplayMode: "hidden",
   boundaryPreviewPoint: null,
   camera: null,
-  dashTargetPosition: null,
   debugMode: false,
   debugCameraOrbitEnabled: false,
   gameMode: null,
@@ -338,13 +337,10 @@ export const GameStore = new StoreManager<GameState>({
   lastSwordAttackTime: 0,
   mainPlayerId: "",
   terrainBoundary: [],
-  mappedPlayers: {},
   mouseLocation: new THREE.Vector2(-1, 1), // top left corner
   objectToPlace: null,
   renderer: null,
   scene: null,
-  targetPosition: null,
-  wireframeMesh: null,
 });
 
 export const ConsoleStore = new StoreManager<ConsoleState>({

@@ -6,7 +6,6 @@ import { Player } from "@objects/player";
 import { SandboxIsland } from "@objects/sandbox-island";
 import { InputManager } from "@managers/input-manager";
 import { CameraManager } from "./managers/camera-manager";
-import { EditorManager } from "./managers/editor-manager";
 import { LightManager } from "./managers/light-manager";
 import { ObjectMovementManager } from "./managers/object-movement-manager";
 import { TerrainManager } from "./managers/terrain-manager";
@@ -41,7 +40,6 @@ export class Sandbox {
   private cameraManager: Nullable<CameraManager> = null;
   private combatManager: Nullable<CombatManager> = null;
   private dashTrailManager: Nullable<DashTrailManager> = null;
-  private editorManager: Nullable<EditorManager> = null;
   private enemyManager: Nullable<EnemyManager> = null;
   private fps = 0;
   private frame = 0;
@@ -100,7 +98,6 @@ export class Sandbox {
       this.terrain,
       this.terrainManager,
     );
-    this.editorManager = new EditorManager(this.scene);
     this.lightManager = new LightManager(this.scene, this.mainPlayer);
     this.cameraManager = new CameraManager(
       this.camera,
@@ -143,9 +140,6 @@ export class Sandbox {
 
       this.terrainManager!.update(delta, elapsed);
       this.inputManager!.update(delta, elapsed);
-      this.editorManager!.update(delta, elapsed);
-      this.cameraManager!.update(delta, elapsed);
-      this.lightManager!.update(delta, elapsed);
       this.aiManager!.update(delta, elapsed);
       this.objectMovementManager!.update(delta, elapsed);
       this.abilityManager!.update(delta, elapsed);
@@ -161,6 +155,9 @@ export class Sandbox {
       this.abilityManager!.lateUpdate(delta);
       this.dashTrailManager!.update(delta, elapsed);
       this.combatManager!.update(delta, elapsed);
+      this.cameraManager!.update(delta, elapsed);
+      this.lightManager!.update(delta, elapsed);
+      this.combatManager!.lateUpdate(delta);
       // Render at the end of the loop to ensure all updates are applied before rendering
       this.renderer.render(this.scene, this.camera);
       this.publishDebugState(delta);
@@ -223,7 +220,6 @@ export class Sandbox {
     const model = await this.glftLoader.loadAsync("/models/characters/rehi.glb");
     // const model = await this.glftLoader.loadAsync("/models/characters/prototype.glb");
     const player = new Player(model, model.scene);
-    const playerWireframe = player.getWireframe();
 
     this.mainPlayer = player;
     this.mainPlayer.setPosition(
@@ -234,9 +230,7 @@ export class Sandbox {
 
     this.players.set(player.id, player);
     this.scene.add(model.scene);
-    this.scene.add(playerWireframe);
 
-    GameStore.update("wireframeMesh", playerWireframe);
     GameStore.update("mainPlayerId", player.id);
 
     await player.loadMixamoAnimations();

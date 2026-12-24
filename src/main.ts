@@ -46,7 +46,6 @@ customElements.define(UI_ROOMS_PANEL_TAG_NAME, UIRoomsPanel);
 customElements.define(UI_STORE_PANEL_TAG_NAME, UIStorePanel);
 customElements.define(UI_TOP_MENU_TAG_NAME, UITopMenu);
 customElements.define(UI_RUNTIME_HUD_TAG_NAME, UIRuntimeHud);
-// customElements.define(UI_CONSOLE_TAG_NAME, UIWebConsole);
 
 // Initialize world
 document.body.appendChild(document.createElement(UI_RUNTIME_HUD_TAG_NAME));

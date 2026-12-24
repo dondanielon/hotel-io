@@ -4,6 +4,7 @@ import cssTemplate from "./object-context-menu.css?raw";
 export type ContextMenuAction = "go-to" | "edit" | "examine";
 
 export class UIObjectContextMenu extends HTMLElement {
+  private close = (): void => this.remove();
   private onSelect?: (action: ContextMenuAction) => void;
 
   constructor() {
@@ -14,6 +15,10 @@ export class UIObjectContextMenu extends HTMLElement {
   connectedCallback(): void {
     this.render();
     this.setupEventListeners();
+  }
+
+  disconnectedCallback(): void {
+    window.removeEventListener("click", this.close);
   }
 
   public setPosition(x: number, y: number): void {
@@ -40,7 +45,7 @@ export class UIObjectContextMenu extends HTMLElement {
     // click event from bubbling up to window and immediately closing the menu.
     setTimeout(() => {
       // Close on outside click
-      window.addEventListener("click", () => this.remove(), { once: true });
+      if (this.isConnected) window.addEventListener("click", this.close, { once: true });
     });
   }
 

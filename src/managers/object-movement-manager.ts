@@ -32,7 +32,10 @@ export class ObjectMovementManager {
     } else {
       const { dashRotationSpeed, dashSpeed } = PlayerStore.getState();
       const step = player.dashDirection.clone().setY(0).normalize().multiplyScalar(dashSpeed * delta);
-      player.mesh.position.add(step);
+      const next = player.mesh.position.clone().add(step);
+      const leavesBoundary =
+        this.terrainManager.isPointWithinBoundary(player.mesh.position) && !this.terrainManager.isPointWithinBoundary(next);
+      if (!leavesBoundary) player.mesh.position.copy(next);
       player.mesh.rotation.y = calculatePlayerRotationY(
         player.mesh.rotation.y,
         player.dashDirection,

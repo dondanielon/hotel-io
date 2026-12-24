@@ -1,5 +1,5 @@
 import * as THREE from "three/webgpu";
-import { assert, removeObjectContextMenuIfPresent, isTargetingMainCanvas, removeOrAppendConsole } from "@shared/utils";
+import { removeObjectContextMenuIfPresent, isTargetingMainCanvas, removeOrAppendConsole } from "@shared/utils";
 import { GameStore, PlayerStore } from "@shared/stores";
 import { Player } from "@objects/player";
 import { ContextMenuAction, UIObjectContextMenu } from "@ui/object-context-menu";
@@ -64,138 +64,130 @@ export class InputManager {
   }
 
   private leftClickHandler(event: MouseEvent): void {
-    try {
-      if (!isTargetingMainCanvas(event.target)) return;
-      if (this.suppressNextTerrainClick) {
-        this.suppressNextTerrainClick = false;
-        return;
-      }
-      const terrainSample = this.terrainManager.sampleFromCamera(GameStore.getState().mouseLocation, this.camera);
-      if (terrainSample && GameStore.getState().debugMode && GameStore.getState().boundaryDisplayMode === "edit") {
-        GameStore.update("terrainBoundary", this.terrainManager.addBoundaryPoint(terrainSample.point));
-        GameStore.update("boundaryPreviewPoint", null);
-        return;
-      }
-      if (this.mainPlayer.isMoving || this.mainPlayer.isDashing) return;
+    if (!isTargetingMainCanvas(event.target)) return;
+    if (this.suppressNextTerrainClick) {
+      this.suppressNextTerrainClick = false;
+      return;
+    }
+    const terrainSample = this.terrainManager.sampleFromCamera(GameStore.getState().mouseLocation, this.camera);
+    if (terrainSample && GameStore.getState().debugMode && GameStore.getState().boundaryDisplayMode === "edit") {
+      GameStore.update("terrainBoundary", this.terrainManager.addBoundaryPoint(terrainSample.point));
+      GameStore.update("boundaryPreviewPoint", null);
+      return;
+    }
+    if (this.mainPlayer.isMoving || this.mainPlayer.isDashing) return;
 
-      const currAction = GameStore.getState().action;
+    const currAction = GameStore.getState().action;
 
-      if (currAction === Action.Default) {
-        const sceneIntersectionPoint = this.getSceneIntersection();
-        assert(sceneIntersectionPoint, "sceneIntersectionPoint");
+    if (currAction === Action.Default) {
+      const sceneIntersectionPoint = this.getSceneIntersection();
+      if (!sceneIntersectionPoint) return;
 
-        const objectContextMenu = document.createElement(UI_OBJECT_CONTEXT_MENU_TAG_NAME) as UIObjectContextMenu;
-        objectContextMenu.setPosition(event.clientX, event.clientY);
-        objectContextMenu.onAction((action: ContextMenuAction) => {
-          console.log("Action:", action, "on object:", sceneIntersectionPoint.object);
-          // handle actions here
-        });
-        document.body.appendChild(objectContextMenu);
-      }
+      const objectContextMenu = document.createElement(UI_OBJECT_CONTEXT_MENU_TAG_NAME) as UIObjectContextMenu;
+      objectContextMenu.setPosition(event.clientX, event.clientY);
+      objectContextMenu.onAction((action: ContextMenuAction) => {
+        console.log("Action:", action, "on object:", sceneIntersectionPoint.object);
+        // handle actions here
+      });
+      document.body.appendChild(objectContextMenu);
+    }
 
-      if (currAction === Action.EditorPlacingItem) {
-        GameStore.update("objectToPlace", null);
-        GameStore.update("action", Action.Default);
-      }
-    } catch {} // Silently fail
-    return;
+    if (currAction === Action.EditorPlacingItem) {
+      GameStore.update("objectToPlace", null);
+      GameStore.update("action", Action.Default);
+    }
   }
 
   private rightClickHandler(event: MouseEvent): void {
-    try {
-      event.preventDefault();
-      if (!isTargetingMainCanvas(event.target)) return;
-      removeObjectContextMenuIfPresent();
-      if (this.mainPlayer.dead) return;
+    event.preventDefault();
+    if (!isTargetingMainCanvas(event.target)) return;
+    removeObjectContextMenuIfPresent();
+    if (this.mainPlayer.dead) return;
 
-      const terrainSample = this.terrainManager.sampleFromCamera(GameStore.getState().mouseLocation, this.camera);
-      assert(terrainSample, "terrainSample");
-      if (!this.terrainManager.isPointWithinBoundary(terrainSample.point)) return;
+    const terrainSample = this.terrainManager.sampleFromCamera(GameStore.getState().mouseLocation, this.camera);
+    if (!terrainSample) return;
+    if (!this.terrainManager.isPointWithinBoundary(terrainSample.point)) return;
 
-      const moveInput: PendingInput = {
-        type: "move",
-        target: terrainSample.point.clone(),
-      };
+    const moveInput: PendingInput = {
+      type: "move",
+      target: terrainSample.point.clone(),
+    };
 
-      if (this.mainPlayer.isDashing) {
-        this.pendingInput = moveInput;
-      } else {
-        this.startMovement(moveInput.target);
-      }
+    if (this.mainPlayer.isDashing) {
+      this.pendingInput = moveInput;
+    } else {
+      this.startMovement(moveInput.target);
+    }
 
-      this.showClickPointer(terrainSample.point, terrainSample.normal);
-    } catch {} // Silently fail
-    return;
+    this.showClickPointer(terrainSample.point, terrainSample.normal);
   }
 
   private keyPressHandler(event: KeyboardEvent): void {
-    try {
-      const keyPressed = event.key.toLowerCase() as KeyPressed;
+    const keyPressed = event.key.toLowerCase() as KeyPressed;
 
-      if (keyPressed === KeyPressed.Console) {
-        event.preventDefault();
-        removeOrAppendConsole();
+    if (keyPressed === KeyPressed.Console) {
+      event.preventDefault();
+      removeOrAppendConsole();
+      return;
+    }
+
+    if (GameStore.getState().action !== Action.Default || this.mainPlayer.dead) return;
+
+    if (keyPressed === KeyPressed.PlayerRunToggle) {
+      if (GameStore.getState().isInputFocused) return;
+      event.preventDefault();
+      removeObjectContextMenuIfPresent();
+
+      this.mainPlayer.toggleRun();
+      return;
+    }
+
+    if (keyPressed === KeyPressed.PlayerSwordAttack || keyPressed === KeyPressed.PlayerQuickAttack) {
+      if (GameStore.getState().isInputFocused) return;
+      removeObjectContextMenuIfPresent();
+
+      const attackType = keyPressed === KeyPressed.PlayerQuickAttack ? AttackType.QuickSword : AttackType.Sword;
+      const intersectionPoint = this.getAimPoint();
+      if (!intersectionPoint) return;
+
+      if (this.mainPlayer.isDashing) {
+        this.pendingInput = {
+          attackType,
+          type: "attack",
+          target: intersectionPoint.clone(),
+        };
         return;
       }
 
-      if (GameStore.getState().action !== Action.Default || this.mainPlayer.dead) return;
+      this.tryStartSwordAttack(intersectionPoint, attackType);
+      return;
+    }
 
-      if (keyPressed === KeyPressed.PlayerRunToggle) {
-        if (GameStore.getState().isInputFocused) return;
-        event.preventDefault();
-        removeObjectContextMenuIfPresent();
+    if (keyPressed === KeyPressed.PlayerDash) {
+      if (GameStore.getState().isInputFocused) return;
+      removeObjectContextMenuIfPresent();
 
-        this.mainPlayer.toggleRun();
-        return;
-      }
+      // Prevent spamming dash and ensure player can only dash again after the delay
+      if (this.dashCooldownActive(GameStore.getState().lastDashTime)) return;
 
-      if (keyPressed === KeyPressed.PlayerSwordAttack || keyPressed === KeyPressed.PlayerQuickAttack) {
-        if (GameStore.getState().isInputFocused) return;
-        removeObjectContextMenuIfPresent();
+      const intersectionPoint = this.getTerrainIntersection();
+      if (!intersectionPoint) return;
 
-        const attackType = keyPressed === KeyPressed.PlayerQuickAttack ? AttackType.QuickSword : AttackType.Sword;
-        const intersectionPoint = this.getAimPoint();
-        assert(intersectionPoint, "intersectionPoint");
+      const dashDirection = new THREE.Vector3()
+        .subVectors(intersectionPoint, this.mainPlayer.getPosition())
+        .setY(0)
+        .normalize();
+      // Set up dash properties, cancel any ongoing attack and stop normal movement
+      this.mainPlayer.cancelSwordAttack();
+      this.mainPlayer.isDashing = true;
+      this.mainPlayer.dashDirection = dashDirection;
+      this.mainPlayer.dashTimer = PlayerStore.getState().dashDuration;
+      this.mainPlayer.isMoving = false;
+      this.mainPlayer.targetPosition = null;
 
-        if (this.mainPlayer.isDashing) {
-          this.pendingInput = {
-            attackType,
-            type: "attack",
-            target: intersectionPoint.clone(),
-          };
-          return;
-        }
-
-        this.tryStartSwordAttack(intersectionPoint, attackType);
-        return;
-      }
-
-      if (keyPressed === KeyPressed.PlayerDash) {
-        if (GameStore.getState().isInputFocused) return;
-        removeObjectContextMenuIfPresent();
-
-        // Prevent spamming dash and ensure player can only dash again after the delay
-        if (this.dashCooldownActive(GameStore.getState().lastDashTime)) return;
-
-        const intersectionPoint = this.getTerrainIntersection();
-        assert(intersectionPoint, "intersectionPoint");
-
-        const dashDirection = new THREE.Vector3()
-          .subVectors(intersectionPoint, this.mainPlayer.getPosition())
-          .setY(0)
-          .normalize();
-        // Set up dash properties, cancel any ongoing attack and stop normal movement
-        this.mainPlayer.cancelSwordAttack();
-        this.mainPlayer.isDashing = true;
-        this.mainPlayer.dashDirection = dashDirection;
-        this.mainPlayer.dashTimer = PlayerStore.getState().dashDuration;
-        this.mainPlayer.isMoving = false;
-        this.mainPlayer.targetPosition = null;
-
-        GameStore.update("lastDashTime", Date.now());
-        return;
-      }
-    } catch {} // Silently fail
+      GameStore.update("lastDashTime", Date.now());
+      return;
+    }
   }
 
   private resizeHandler(_event: UIEvent): void {
@@ -209,9 +201,7 @@ export class InputManager {
     const positionY = -(event.clientY / window.innerHeight) * 2 + 1;
 
     const mouseVec = new THREE.Vector2(positionX, positionY);
-    // Update global store and expose to window for editor raycasting convenience
     GameStore.update("mouseLocation", mouseVec);
-    (window as any).mouseLocation = mouseVec;
 
     if (!isTargetingMainCanvas(event.target) || !GameStore.getState().debugMode || GameStore.getState().boundaryDisplayMode !== "edit") return;
     const sample = this.terrainManager.sampleFromCamera(mouseVec, this.camera);
@@ -386,16 +376,13 @@ export class InputManager {
   }
 
   private handleObjectEditorLocation(): void {
-    try {
-      const { objectToPlace, action } = GameStore.getState();
-      if (objectToPlace && action === Action.EditorPlacingItem) {
-        const intersectionPoint = this.getTerrainIntersection();
-        assert(intersectionPoint, "intersectionPoint");
+    const { objectToPlace, action } = GameStore.getState();
+    if (objectToPlace && action === Action.EditorPlacingItem) {
+      const intersectionPoint = this.getTerrainIntersection();
+      if (!intersectionPoint) return;
 
-        objectToPlace.mesh.position.copy(intersectionPoint);
-        objectToPlace.mesh.position.y = intersectionPoint.y + 0.5;
-      }
-    } catch {} // Silently fail
-    return;
+      objectToPlace.mesh.position.copy(intersectionPoint);
+      objectToPlace.mesh.position.y = intersectionPoint.y + 0.5;
+    }
   }
 }

@@ -90,8 +90,11 @@ export class CombatManager {
     this.showCues();
 
     for (const dummy of this.dummies) dummy.update(delta, settings);
-    this.overlay.update(delta, this.camera, [...this.targets, ...this.players.values()], settings);
     this.updateStats();
+  }
+
+  public lateUpdate(delta: number): void {
+    this.overlay.update(delta, this.camera, [...this.targets, ...this.players.values()], CombatStore.getState());
   }
 
   public getStats(): CombatStats {

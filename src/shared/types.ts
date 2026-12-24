@@ -236,7 +236,6 @@ export interface PlayerSettings {
 export interface GameState {
   action: Action;
   camera: THREE.PerspectiveCamera | null;
-  dashTargetPosition: THREE.Vector3 | null;
   gameMode: "sandbox" | "multiplayer" | null;
   isInputFocused: boolean;
   lastDashTime: number;
@@ -249,13 +248,10 @@ export interface GameState {
   boundaryPreviewPoint: TerrainBoundaryPoint | null;
   debugMode: boolean;
   debugCameraOrbitEnabled: boolean;
-  mappedPlayers: Record<string, number>;
   mouseLocation: THREE.Vector2;
   objectToPlace: GameObject | null;
   renderer: THREE.WebGPURenderer | null;
   scene: THREE.Scene | null;
-  targetPosition: THREE.Vector3 | null;
-  wireframeMesh: THREE.Group | null;
 }
 
 export interface DebugState {

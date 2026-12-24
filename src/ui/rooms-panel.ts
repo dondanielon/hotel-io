@@ -1,6 +1,7 @@
 import htmlTemplate from "./rooms-panel.html?raw";
 import baseCss from "./float-panel.css?raw";
 import cssTemplate from "./rooms-panel.css?raw";
+import { makeDraggable } from "@ui/draggable";
 
 export class UIRoomsPanel extends HTMLElement {
   constructor() {
@@ -25,30 +26,7 @@ export class UIRoomsPanel extends HTMLElement {
   private setupDraggable(): void {
     const panel = this.shadowRoot?.querySelector<HTMLElement>(".float-panel");
     const header = this.shadowRoot?.querySelector<HTMLElement>(".fp-head");
-    if (!panel || !header) return;
-
-    let isDragging = false;
-    let currentX: number, currentY: number, initialX: number, initialY: number;
-    let xOffset = 0, yOffset = 0;
-
-    header.addEventListener("mousedown", (e: MouseEvent) => {
-      if ((e.target as HTMLElement).closest(".fp-close")) return;
-      initialX = e.clientX - xOffset;
-      initialY = e.clientY - yOffset;
-      isDragging = true;
-    });
-
-    document.addEventListener("mousemove", (e: MouseEvent) => {
-      if (!isDragging) return;
-      e.preventDefault();
-      currentX = e.clientX - initialX;
-      currentY = e.clientY - initialY;
-      xOffset = currentX;
-      yOffset = currentY;
-      panel.style.transform = `translate(${currentX}px, ${currentY}px)`;
-    });
-
-    document.addEventListener("mouseup", () => { isDragging = false; });
+    if (panel && header) makeDraggable(panel, header);
   }
 
   private setupInteractions(): void {

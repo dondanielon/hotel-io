@@ -61,7 +61,6 @@ export class Player extends GameObject {
   private respawnTimer = 0;
   private saberIdle = 0;
   private sinceHurt = Infinity;
-  private wireframe: THREE.Group | null;
   private mixer: THREE.AnimationMixer;
   private actions: Map<string, THREE.AnimationAction>;
   private currentAction: THREE.AnimationAction | null;
@@ -96,7 +95,6 @@ export class Player extends GameObject {
     this.slashPending = false;
     this.targetPosition = null;
     this.weapon = null;
-    this.wireframe = null;
 
     this.actions = new Map(
       model.animations.map((clip) => [
@@ -414,29 +412,6 @@ export class Player extends GameObject {
 
   public updatePosition(newPosition: THREE.Vector3Like): void {
     this.mesh.position.copy(newPosition);
-  }
-
-  public getWireframe(): THREE.Group {
-    if (this.wireframe) {
-      return this.wireframe;
-    }
-
-    const groupMesh = new THREE.Group();
-    this.mesh.traverse((child) => {
-      if (child instanceof THREE.Mesh) {
-        const wireframeGeometry = new THREE.WireframeGeometry(child.geometry);
-        const wireframeMaterial = new THREE.LineBasicMaterial({ color: 0xff6600 });
-        const wireframeMesh = new THREE.LineSegments(wireframeGeometry, wireframeMaterial);
-        wireframeMesh.position.copy(child.position);
-        wireframeMesh.rotation.copy(child.rotation);
-        wireframeMesh.scale.copy(child.scale);
-        groupMesh.add(wireframeMesh);
-      }
-    });
-
-    groupMesh.visible = false;
-
-    return groupMesh;
   }
 
   public getActiveAnimation(): string {
