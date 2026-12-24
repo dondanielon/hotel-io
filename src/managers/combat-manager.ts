@@ -145,6 +145,7 @@ export class CombatManager {
     for (const dummy of this.dummies) {
       if (dummy.dead) continue;
       const minimum = settings.dummyRadius + COLLISION_RADIUS_PLAYER;
+      this.clampTarget(player, dummy, minimum);
       const dx = position.x - dummy.root.position.x;
       const dz = position.z - dummy.root.position.z;
       const distance = Math.hypot(dx, dz);
@@ -154,6 +155,31 @@ export class CombatManager {
       position.x += (distance > 1e-4 ? dx : 1) * push;
       position.z += (distance > 1e-4 ? dz : 0) * push;
     }
+  }
+
+  private clampTarget(player: Player, dummy: TrainingDummy, minimum: number): void {
+    const target = player.targetPosition;
+    if (!player.isMoving || !target) return;
+
+    const center = dummy.root.position;
+    let dx = target.x - center.x;
+    let dz = target.z - center.z;
+    let distance = Math.hypot(dx, dz);
+    if (distance >= minimum) return;
+
+    if (distance < 1e-4) {
+      dx = player.mesh.position.x - center.x;
+      dz = player.mesh.position.z - center.z;
+      distance = Math.hypot(dx, dz);
+      if (distance < 1e-4) {
+        dx = 1;
+        dz = 0;
+        distance = 1;
+      }
+    }
+
+    target.x = center.x + (dx / distance) * minimum;
+    target.z = center.z + (dz / distance) * minimum;
   }
 
   private checkMelee(player: Player, settings: CombatSettings): void {
